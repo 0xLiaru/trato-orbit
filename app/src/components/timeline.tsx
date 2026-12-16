@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { loadTimeline, type EventTone, type TimelineEvent } from "@/lib/timeline";
 import { useLang, useT } from "@/lib/i18n";
+import { DATE_LOCALE } from "@/lib/format";
 import type { Deal } from "@/lib/trato";
 import { Card, Skeleton, TxLink } from "./ui";
 
@@ -63,7 +64,7 @@ export function Timeline({ deal, version }: { deal: Deal; version: number }) {
                   </span>
                 </p>
                 <time className="num text-xs text-muted" dateTime={e.at.toISOString()}>
-                  {e.at.toLocaleString(lang === "es" ? "es-ES" : "en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                  {e.at.toLocaleString(DATE_LOCALE[lang], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                 </time>
               </div>
               {(e.detail || e.tx) && (

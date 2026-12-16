@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatPercent } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
 /**
@@ -99,7 +99,7 @@ function Milestone({
     <div>
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span>
-          <span className="mr-2 font-mono text-xs text-muted">{pct}%</span>
+          <span className="mr-2 font-mono text-xs text-muted">{formatPercent(pct)}</span>
           {title}
         </span>
         <span className="num font-medium">{usdc}</span>

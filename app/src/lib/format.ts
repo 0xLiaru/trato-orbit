@@ -1,21 +1,35 @@
 import { currencyInfo, INVOICE_DECIMALS, USDC_DECIMALS } from "./config";
 
+/** UI languages. Kept here (not in i18n) so formatting has no dependency on the React layer. */
+export type UiLang = "en" | "es" | "pt" | "tr";
+
 /**
- * Number locale follows the UI language. Spanish uses the LatAm convention
- * (1.234,56), which is what the target markets write on their invoices.
- * The i18n layer sets it on every render, so client and server stay in step.
+ * Number locale follows the UI language. Spanish, Portuguese and Turkish use
+ * the comma-decimal convention (1.234,56) that the target markets write on
+ * their invoices. The i18n layer sets it on every render, so client and
+ * server stay in step.
  */
-let numLocale = "en-US";
-export function setNumberLang(lang: "en" | "es") {
-  numLocale = lang === "es" ? "es-CO" : "en-US";
+const NUMBER_LOCALE: Record<UiLang, string> = { en: "en-US", es: "es-CO", pt: "pt-BR", tr: "tr-TR" };
+/** Locale for dates and times shown in the UI. */
+export const DATE_LOCALE: Record<UiLang, string> = { en: "en-GB", es: "es-ES", pt: "pt-BR", tr: "tr-TR" };
+
+let numLocale = NUMBER_LOCALE.en;
+export function setNumberLang(lang: UiLang) {
+  numLocale = NUMBER_LOCALE[lang];
 }
 export function isCommaDecimal(): boolean {
-  return numLocale !== "en-US";
+  return numLocale !== NUMBER_LOCALE.en;
 }
 
 /** Plain number in the current locale. */
 export function formatNumber(n: number, maxFraction = 2, minFraction = 0): string {
   return new Intl.NumberFormat(numLocale, { minimumFractionDigits: minFraction, maximumFractionDigits: maxFraction }).format(n);
+}
+
+/** A percentage such as a milestone share (30 -> "30%"; Turkish writes the sign first: "%30"). */
+export function formatPercent(n: number, maxFraction = 2): string {
+  const num = formatNumber(n, maxFraction);
+  return numLocale === NUMBER_LOCALE.tr ? `%${num}` : `${num}%`;
 }
 
 /** Converts an integer amount with `decimals` places into a JS number (display only). */
@@ -63,10 +77,10 @@ export function shortAddress(addr: string, size = 4): string {
   return `${addr.slice(0, size)}…${addr.slice(-size)}`;
 }
 
-export function formatDateTime(unixSeconds: bigint | number, lang: "en" | "es" = "en"): string {
+export function formatDateTime(unixSeconds: bigint | number, lang: UiLang = "en"): string {
   const n = Number(unixSeconds);
   if (!n) return "—";
-  return new Date(n * 1000).toLocaleString(lang === "es" ? "es-ES" : "en-GB", {
+  return new Date(n * 1000).toLocaleString(DATE_LOCALE[lang], {
     day: "2-digit",
     month: "short",
     year: "numeric",

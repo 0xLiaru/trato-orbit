@@ -19,7 +19,7 @@ import { StatusBadge } from "@/components/status";
 import { Timeline } from "@/components/timeline";
 import { Address, Badge, Button, Card, CountryMark, Field, inputClass, Notice, Skeleton, TxLink } from "@/components/ui";
 import { currencyInfo, SOURCE_LABEL } from "@/lib/config";
-import { formatDateTime, formatInvoice, formatNumber, formatPerUsd, formatUsdc, timeAgo, timeLeft, toHex } from "@/lib/format";
+import { formatDateTime, formatInvoice, formatPercent, formatPerUsd, formatUsdc, timeAgo, timeLeft, toHex } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { ConnectOptions } from "./connect";
 import { describeError, getDeal, submit, writeClient, type Deal } from "@/lib/trato";
@@ -377,7 +377,7 @@ function MilestoneRow({
           {t(m.title)}
         </p>
         <p className="num text-sm">
-          <span className="text-muted">{formatNumber(m.bps / 100)}% · {formatInvoice(m.invoice_amount, deal.currency)} = </span>
+          <span className="text-muted">{formatPercent(m.bps / 100)} · {formatInvoice(m.invoice_amount, deal.currency)} = </span>
           <span className="font-semibold">{formatUsdc(m.usdc_amount)}</span>
         </p>
       </div>

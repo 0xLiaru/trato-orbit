@@ -16,7 +16,7 @@ import {
   SOURCE_LABEL,
   TW_FEE_BPS,
 } from "@/lib/config";
-import { formatInvoice, formatNumber, formatPerUsd, formatUsdc, isCommaDecimal, parseAmount, timeAgo } from "@/lib/format";
+import { formatInvoice, formatNumber, formatPercent, formatPerUsd, formatUsdc, isCommaDecimal, parseAmount, timeAgo } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { describeError, getQuote, submit, writeClient, type Quote } from "@/lib/trato";
 import { useWallet } from "@/lib/wallet";
@@ -97,7 +97,7 @@ export default function NewDealPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const commaDecimal = lang === "es";
+  const commaDecimal = lang !== "en";
   const amount = useMemo(() => parseAmount(amountText, INVOICE_DECIMALS, commaDecimal), [amountText, commaDecimal]);
   const bpsList = milestones.map((m) => toBps(m.percent));
   const bpsTotal = bpsList.reduce<number>((s, b) => s + (b ?? 0), 0);
@@ -386,7 +386,7 @@ export default function NewDealPage() {
                       {splitLikeContract(preview.usdc_amount, bpsList.map((b) => b ?? 0)).map((part, i) => (
                         <li key={i} className="flex justify-between gap-3">
                           <span className="truncate text-muted">
-                            {(bpsList[i] ?? 0) / 100}% · {milestones[i].title || t("Untitled")}
+                            {formatPercent((bpsList[i] ?? 0) / 100)} · {milestones[i].title || t("Untitled")}
                           </span>
                           <span className="num shrink-0">{formatUsdc(part)}</span>
                         </li>
