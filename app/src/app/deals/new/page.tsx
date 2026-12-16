@@ -167,7 +167,7 @@ export default function NewDealPage() {
         <div className="mt-8">
           <ConnectGate
             title={t("Connect your wallet to start")}
-            text={t("You create the deal as the seller, so Trato needs your account first. Sign in with a passkey or connect Freighter.")}
+            text={t("You create the deal as the seller, so Trato needs your account first. Sign in with a passkey or connect a Stellar wallet.")}
           />
         </div>
       </div>

@@ -1,18 +1,14 @@
 "use client";
 
-import {
-  getNetworkDetails,
-  isConnected as freighterInstalled,
-  requestAccess,
-  signTransaction as freighterSign,
-} from "@stellar/freighter-api";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { SignTransaction } from "@stellar/stellar-sdk/contract";
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import { NETWORK } from "./config";
 import { createPasskey, ensureFunded, passkeySupported, unlockPasskey } from "./passkey";
+import { disconnectKit, pickWallet, signWithKit, VARIAL_ID } from "./wallets-kit";
 
-export type WalletKind = "freighter" | "dev" | "passkey";
+/** "kit" is any browser wallet connected through Stellar Wallets Kit (Varial, xBull, Lobstr, MetaMask, …). */
+export type WalletKind = "kit" | "dev" | "passkey";
 
 export interface DevAccount {
   label: string;
@@ -23,11 +19,13 @@ interface WalletState {
   address: string | null;
   kind: WalletKind | null;
   label: string | null;
+  /** Name of the browser wallet when kind is "kit", e.g. "xBull". */
+  walletName: string | null;
   connecting: boolean;
   error: string | null;
   devAccounts: DevAccount[];
   passkeyAvailable: boolean;
-  connectFreighter: () => Promise<void>;
+  connectWallet: () => Promise<void>;
   createPasskeyAccount: () => Promise<void>;
   signInWithPasskey: () => Promise<void>;
   connectDev: (address: string) => void;
@@ -74,14 +72,18 @@ function subscribeSession(onChange: () => void) {
 interface Session {
   address: string;
   kind: WalletKind;
+  /** Passkey sessions: which passkey derives the key. */
   credentialId?: string;
+  /** Kit sessions: which wallet module signs, and its display name. */
+  walletId?: string;
+  walletName?: string;
 }
 
 /** Passkey keys live in memory only, for this page session; a reload asks for the passkey again. */
 const unlockedPasskeys = new Map<string, Keypair>();
 
-function writeSession(address: string | null, kind: WalletKind | null, credentialId?: string) {
-  if (address && kind) localStorage.setItem(STORAGE_KEY, JSON.stringify({ address, kind, credentialId }));
+function writeSession(session: Session | null) {
+  if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   else localStorage.removeItem(STORAGE_KEY);
   window.dispatchEvent(new Event(SESSION_EVENT));
 }
@@ -89,9 +91,21 @@ function writeSession(address: string | null, kind: WalletKind | null, credentia
 function parseSession(raw: string | null): Session | null {
   if (!raw) return null;
   try {
-    const s = JSON.parse(raw) as { address?: unknown; kind?: unknown; credentialId?: unknown };
+    const s = JSON.parse(raw) as {
+      address?: unknown;
+      kind?: unknown;
+      credentialId?: unknown;
+      walletId?: unknown;
+      walletName?: unknown;
+    };
     if (typeof s.address !== "string") return null;
-    if (s.kind === "freighter" || s.kind === "dev") return { address: s.address, kind: s.kind };
+    if (s.kind === "dev") return { address: s.address, kind: "dev" };
+    if (s.kind === "kit" && typeof s.walletId === "string") {
+      const walletName = typeof s.walletName === "string" ? s.walletName : undefined;
+      return { address: s.address, kind: "kit", walletId: s.walletId, walletName };
+    }
+    // Sessions saved before the kit was added: Freighter is now Varial.
+    if (s.kind === "freighter") return { address: s.address, kind: "kit", walletId: VARIAL_ID, walletName: "Varial" };
     if (s.kind === "passkey" && typeof s.credentialId === "string") {
       return { address: s.address, kind: "passkey", credentialId: s.credentialId };
     }
@@ -120,6 +134,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const address = session?.address ?? null;
   const kind = session?.kind ?? null;
   const credentialId = session?.credentialId;
+  const walletId = session?.walletId;
+  const walletName = session?.walletName ?? null;
   const passkeyAvailable = useSyncExternalStore(
     () => () => {},
     passkeySupported,
@@ -130,23 +146,19 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
 
-  const connectFreighter = useCallback(async () => {
+  const connectWallet = useCallback(async () => {
     setConnecting(true);
     setError(null);
     try {
-      const installed = await freighterInstalled();
-      if (!installed.isConnected) {
-        throw new Error("Freighter is not installed. Get it at freighter.app, then reload this page.");
+      const picked = await pickWallet();
+      if (picked) {
+        writeSession({
+          address: picked.address,
+          kind: "kit",
+          walletId: picked.walletId,
+          walletName: picked.walletName,
+        });
       }
-      const access = await requestAccess();
-      if (access.error || !access.address) {
-        throw new Error(access.error?.message ?? "Access to Freighter was not granted.");
-      }
-      const net = await getNetworkDetails();
-      if (!net.error && net.networkPassphrase !== NETWORK.passphrase) {
-        throw new Error("Freighter is on another network. Switch it to Testnet and try again.");
-      }
-      writeSession(access.address, "freighter");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -163,7 +175,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const addr = keypair.publicKey();
       await ensureFunded(addr);
       unlockedPasskeys.set(addr, keypair);
-      writeSession(addr, "passkey", id);
+      writeSession({ address: addr, kind: "passkey", credentialId: id });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -181,7 +193,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     (a: string) => {
       if (devKeys.has(a)) {
         setError(null);
-        writeSession(a, "dev");
+        writeSession({ address: a, kind: "dev" });
       }
     },
     [devKeys],
@@ -189,8 +201,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const disconnect = useCallback(() => {
     unlockedPasskeys.clear();
-    writeSession(null, null);
-  }, []);
+    if (kind === "kit") void disconnectKit();
+    writeSession(null);
+  }, [kind]);
 
   const signTransaction = useCallback<SignTransaction>(
     async (xdr, opts) => {
@@ -212,14 +225,14 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         tx.sign(kp);
         return { signedTxXdr: tx.toXDR(), signerAddress: address };
       }
-      const res = await freighterSign(xdr, {
+      if (!walletId) throw new Error("Connect a wallet first.");
+      const res = await signWithKit(walletId, xdr, {
         networkPassphrase: opts?.networkPassphrase ?? NETWORK.passphrase,
         address,
       });
-      if (res.error) throw new Error(res.error.message ?? "Signing failed.");
-      return { signedTxXdr: res.signedTxXdr, signerAddress: res.signerAddress };
+      return { signedTxXdr: res.signedTxXdr, signerAddress: res.signerAddress ?? address };
     },
-    [address, kind, credentialId, devKeys],
+    [address, kind, credentialId, walletId, devKeys],
   );
 
   const label = kind === "dev" && address ? (devKeys.get(address)?.label ?? null) : null;
@@ -228,11 +241,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     address,
     kind,
     label,
+    walletName,
     connecting,
     error,
     devAccounts,
     passkeyAvailable,
-    connectFreighter,
+    connectWallet,
     createPasskeyAccount,
     signInWithPasskey,
     connectDev,

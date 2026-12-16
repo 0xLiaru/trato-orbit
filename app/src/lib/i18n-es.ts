@@ -9,13 +9,15 @@ export const ES: Record<string, string> = {
   "Signed in with a passkey": "Sesión iniciada con passkey",
   "Demo role: {role}": "Rol de demo: {role}",
   "test account": "cuenta de prueba",
-  "Connected with Freighter": "Conectado con Freighter",
+  "Connected with {wallet}": "Conectado con {wallet}",
+  "a Stellar wallet": "una billetera Stellar",
   Disconnect: "Desconectar",
   "Sign in with passkey": "Iniciar sesión con passkey",
   "Face ID, Touch ID or Windows Hello": "Face ID, Touch ID o Windows Hello",
   "Create account with passkey": "Crear cuenta con passkey",
   "No extension or seed phrase. Funded on testnet.": "Sin extensión ni frase semilla. Con fondos en testnet.",
-  "Browser wallet for Stellar": "Billetera de navegador para Stellar",
+  "Stellar wallet": "Billetera Stellar",
+  "Varial, xBull, Lobstr, MetaMask and more": "Varial, xBull, Lobstr, MetaMask y más",
   "Demo roles": "Roles de demo",
   "Test accounts to play each side of a deal": "Cuentas de prueba para jugar cada lado de un acuerdo",
   "Pre-funded testnet accounts, available only on this local build. Switch between them to walk one deal through every step without three separate wallets.":
@@ -32,11 +34,9 @@ export const ES: Record<string, string> = {
   Arbiter: "Árbitro",
 
   // --- wallet and passkey errors
-  "Freighter is not installed. Get it at freighter.app, then reload this page.":
-    "Freighter no está instalado. Descárgalo en freighter.app y recarga esta página.",
-  "Access to Freighter was not granted.": "No se concedió acceso a Freighter.",
-  "Freighter is on another network. Switch it to Testnet and try again.":
-    "Freighter está en otra red. Cámbialo a Testnet e inténtalo de nuevo.",
+  "Your wallet is on another network. Switch it to Testnet and try again.":
+    "Tu billetera está en otra red. Cámbiala a Testnet e inténtalo de nuevo.",
+  "Signing was cancelled.": "Se canceló la firma.",
   "Connect a wallet first.": "Primero conecta una billetera.",
   "Unknown dev account.": "Cuenta de demo desconocida.",
   "That passkey belongs to a different account.": "Esa passkey pertenece a otra cuenta.",
@@ -251,7 +251,7 @@ export const ES: Record<string, string> = {
   "Seller (you)": "Vendedor (tú)",
   "Connect your wallet from the top right.": "Conecta tu billetera desde arriba a la derecha.",
   "Connect your wallet to start": "Conecta tu billetera para empezar",
-  "You create the deal as the seller, so Trato needs your account first. Sign in with a passkey or connect Freighter.": "Creas el acuerdo como vendedor, así que Trato necesita primero tu cuenta. Inicia sesión con una passkey o conecta Freighter.",
+  "You create the deal as the seller, so Trato needs your account first. Sign in with a passkey or connect a Stellar wallet.": "Creas el acuerdo como vendedor, así que Trato necesita primero tu cuenta. Inicia sesión con una passkey o conecta una billetera Stellar.",
   "Connecting…": "Conectando…",
   copy: "copiar",
   copied: "copiado",

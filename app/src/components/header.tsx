@@ -29,8 +29,10 @@ const NAV = [
 
 export function Header() {
   const t = useT();
+  // relative z-30: backdrop-blur makes the header its own stacking context; without a z-index the
+  // landing page's deal card painted over the open wallet menu.
   return (
-    <header className="border-b border-line bg-paper/90 backdrop-blur">
+    <header className="relative z-30 border-b border-line bg-paper/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
         <Logo />
         <Suspense fallback={<NavLinks pathname={null} />}>
@@ -110,7 +112,7 @@ function WalletButton() {
                   ? t("Signed in with a passkey")
                   : w.kind === "dev"
                     ? t("Demo role: {role}", { role: w.label ? t(w.label) : t("test account") })
-                    : t("Connected with Freighter")}
+                    : t("Connected with {wallet}", { wallet: w.walletName ?? t("a Stellar wallet") })}
               </p>
               <p className="break-all px-3 pb-3 font-mono text-xs">{w.address}</p>
               <MenuItem

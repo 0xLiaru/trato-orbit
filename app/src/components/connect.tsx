@@ -11,7 +11,7 @@ const ROLE_HINT: Record<string, string> = {
   arbiter: "Dispute desk: splits a disputed milestone",
 };
 
-/** Every way to sign in: passkey, Freighter and (on local builds) the demo roles. */
+/** Every way to sign in: passkey, any Stellar wallet (through Wallets Kit) and, on local builds, the demo roles. */
 export function ConnectOptions({ onDone }: { onDone?: () => void }) {
   const w = useWallet();
   const t = useT();
@@ -44,12 +44,13 @@ export function ConnectOptions({ onDone }: { onDone?: () => void }) {
       )}
       <MenuItem
         onClick={async () => {
-          await w.connectFreighter();
+          // Close the menu first so the wallet picker opens on a clean page.
           done();
+          await w.connectWallet();
         }}
       >
-        <span className="font-medium">Freighter</span>
-        <span className="block text-xs text-muted">{t("Browser wallet for Stellar")}</span>
+        <span className="font-medium">{t("Stellar wallet")}</span>
+        <span className="block text-xs text-muted">{t("Varial, xBull, Lobstr, MetaMask and more")}</span>
       </MenuItem>
       {w.devAccounts.length > 0 && (
         <details className="group mt-1 border-t border-line pt-1">
