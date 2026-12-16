@@ -9,7 +9,7 @@ Airport of destination IST Istanbul
 Purchase order ..... PO-CO-3391
 Goods .............. Fresh-cut roses, 48 boxes, kept at 2-4 C
 Gross weight ....... 720 kg
-Trato deal ......... #5 (milestone 1: Air waybill issued)
+Trato milestone .... 1 of 2: Air waybill issued
 
 The SHA-256 fingerprint of this file is stamped on the Trato
 contract on Stellar testnet. Change one character and the

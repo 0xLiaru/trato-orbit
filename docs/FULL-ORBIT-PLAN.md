@@ -53,7 +53,7 @@ Consequences:
 - **Next:**
   - Get the Pyth Pro trial key, put it in `app/.env.local` as `PYTH_API_KEY`, then verify a TRY/BRL lock end to end.
   - Quote screen: show which check will run (cross-checked vs single source) and the live peg before signing.
-  - Seed demo deals on the new contract (the deal list starts empty).
+  - Demo deals: `cd app && npm run seed` (dev server running). Re-runnable; seeded 17 Dec: #1 CLP accepted, #2 PEN proposed, #3 COP roses active (air waybill stamped, milestone 1 paid), #4 COP coffee completed, #5 CLP cancelled. TRY (completed with a 50/50 dispute), BRL, MXN and ARS scenarios run once `PYTH_API_KEY` is set.
   - Mainnet values: tighter `max_peg_age` (testnet feeds update every few hours, hence 24 h now).
 
 ### 21–23 Dec — Deposit from any chain (Circle CCTP)
