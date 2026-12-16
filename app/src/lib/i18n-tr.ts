@@ -432,6 +432,14 @@ export const TR: Record<string, string> = {
   "FX market closed": "döviz piyasası kapalı",
   "USDC peg": "USDC sabiti",
   "{pct} from $1 · {n} sources": "1 $'dan {pct} · {n} kaynak",
+  "Checked on-chain before locking": "Sabitlemeden önce zincirde kontrol edilir",
+  "No price guard rule": "Fiyat kontrol kuralı yok",
+  "Single source": "Tek kaynak",
+  "Pyth not configured": "Pyth ayarlı değil",
+  "Pyth Pro is not configured on this server, so this currency cannot be locked here yet.": "Bu sunucuda Pyth Pro ayarlı değil, bu yüzden bu para biriminde burada henüz kur sabitlenemiyor.",
+  "{bps} of {limit} bps": "{bps} / {limit} baz puan",
+  "Pyth does not quote this currency yet, so the rate comes from Reflector alone.": "Pyth bu para birimini henüz vermiyor, bu yüzden kur yalnızca Reflector'dan geliyor.",
+  "Could not get a price from Pyth.": "Pyth'ten fiyat alınamadı.",
 };
 
 const TR_UNITS: Record<string, string> = { min: "dk", h: "sa", d: "gün" };

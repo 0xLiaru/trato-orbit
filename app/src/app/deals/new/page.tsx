@@ -4,6 +4,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ConnectGate } from "@/components/connect";
+import { PriceCheckPreview } from "@/components/price-check";
 import { Address, Badge, Button, Card, CountryMark, Field, inputClass, Notice, Spinner } from "@/components/ui";
 import {
   BPS_TOTAL,
@@ -371,6 +372,7 @@ export default function NewDealPage() {
                       <dd>{t(timeAgo(preview.rate_timestamp))}</dd>
                     </div>
                   </dl>
+                  <PriceCheckPreview currency={currency} rate={preview.rate} rateDecimals={preview.rate_decimals} />
                   <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
                     <div className="flex justify-between">
                       <dt className="text-muted">{t("Trato fee ({pct}%)", { pct: formatNumber(PLATFORM_FEE_BPS / 100) })}</dt>

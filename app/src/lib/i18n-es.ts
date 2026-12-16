@@ -431,6 +431,14 @@ export const ES: Record<string, string> = {
   "FX market closed": "mercado cambiario cerrado",
   "USDC peg": "Paridad USDC",
   "{pct} from $1 · {n} sources": "{pct} de 1 US$ · {n} fuentes",
+  "Checked on-chain before locking": "Se verifica en la cadena antes de fijar",
+  "No price guard rule": "Sin regla de control",
+  "Single source": "Fuente única",
+  "Pyth not configured": "Pyth sin configurar",
+  "Pyth Pro is not configured on this server, so this currency cannot be locked here yet.": "Pyth Pro no está configurado en este servidor, así que aquí todavía no se puede fijar esta moneda.",
+  "{bps} of {limit} bps": "{bps} de {limit} pb",
+  "Pyth does not quote this currency yet, so the rate comes from Reflector alone.": "Pyth aún no cotiza esta moneda, así que el tipo de cambio viene solo de Reflector.",
+  "Could not get a price from Pyth.": "No se pudo obtener un precio de Pyth.",
 };
 
 /** Dynamic strings (time spans, numbered labels) translated by shape. */
