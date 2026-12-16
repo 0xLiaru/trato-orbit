@@ -32,10 +32,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-xs text-muted">
               <span>
-                Trato · Build Your Bridge Hackathon 2026 · <Tr>Stellar testnet</Tr>
+                Trato · Stellar Hacks: Full Orbit · <Tr>Stellar testnet</Tr>
               </span>
-              <a href="https://github.com/0xLiaru/trato" className="hover:text-ink" target="_blank" rel="noreferrer">
-                github.com/0xLiaru/trato
+              <a href="https://github.com/0xLiaru/trato-orbit" className="hover:text-ink" target="_blank" rel="noreferrer">
+                github.com/0xLiaru/trato-orbit
               </a>
             </div>
           </footer>
