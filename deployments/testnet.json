@@ -5,12 +5,17 @@
   "deployedAt": "2026-12-08",
   "contracts": {
     "trato": "CDJYYJGBNOCWCYVH4LI4CXNJURLI7GMKNMYDRNKCQVL7Y2SZ7PWGE3FP",
-    "fxProxy": "CA5IHH725PEPIGQJPAHIXBLXW5ANHHMRVCQ2IHUHFGTCBRGVIQUJGYF6"
+    "fxProxy": "CA5IHH725PEPIGQJPAHIXBLXW5ANHHMRVCQ2IHUHFGTCBRGVIQUJGYF6",
+    "priceGuard": "CAJFQK3AMF45UOMVSUNTWTQD54TCSBDFIWNSZB45YMUD7N2ESR6Z7IPN"
   },
   "external": {
     "reflectorFxTestnet": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
     "reflectorFxMainnet": "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC",
-    "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+    "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "pythProVerifier": "CAYFT5JE3UQTKT4Q6ZOZK4FXVYVT6RE3MFC7STA4UB6WAEGBT65MRU52",
+    "chainlinkProxy": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
+    "chainlinkUsdcUsdFeed": "01a80ff216000332000000000000000000000000000000000000000000000000",
+    "redstoneAdapter": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3"
   },
   "config": {
     "maxPriceAgeSeconds": 1800,
@@ -22,6 +27,46 @@
       "CLP": "Mirror",
       "COP": "Mirror",
       "PEN": "Mirror"
+    }
+  },
+  "priceGuard": {
+    "deployedAt": "2026-12-17",
+    "params": {
+      "maxFxAgeSeconds": 1800,
+      "maxPythAgeSeconds": 60,
+      "pegBandBps": 100,
+      "maxPegAgeSeconds": 86400,
+      "minPegSources": 1
+    },
+    "currencies": {
+      "TRY": {
+        "pythFeed": 1518,
+        "maxDeviationBps": 150
+      },
+      "BRL": {
+        "pythFeed": 1506,
+        "maxDeviationBps": 150
+      },
+      "MXN": {
+        "pythFeed": 341,
+        "maxDeviationBps": 150
+      },
+      "ARS": {
+        "pythFeed": 2582,
+        "maxDeviationBps": 300
+      },
+      "CLP": {
+        "pythFeed": null,
+        "note": "Pyth coming soon"
+      },
+      "COP": {
+        "pythFeed": null,
+        "note": "Pyth coming soon"
+      },
+      "PEN": {
+        "pythFeed": null,
+        "note": "Pyth coming soon"
+      }
     }
   }
 }

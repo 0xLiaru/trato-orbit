@@ -1,0 +1,17 @@
+[package]
+name = "price-guard"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Trato price guard: cross-checks the Reflector FX rate against a signed Pyth Pro update and checks the USDC peg on Chainlink and RedStone before a rate is locked."
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+pyth-lazer-stellar-sdk = { path = "../../vendor/pyth-lazer-stellar-sdk" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

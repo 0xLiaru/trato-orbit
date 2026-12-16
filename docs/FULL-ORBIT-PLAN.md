@@ -37,13 +37,18 @@ Consequences:
 - Merge the SDK 30 branch.
 
 ### 16–20 Dec — `price-guard` contract (core innovation)
-- New Soroban contract exposing SEP-40 `lastprice`, so `trato` uses it via `set_oracle` with no contract change.
-- Sources: Reflector (SEP-40) + Pyth Pro (relayer pushes signed updates; the contract verifies them through the Pyth verifier and stores them).
-- Rules: both fresh and within a configurable bps deviation → accept; too far apart → reject; one source only → configurable (reject, or accept flagged "single source"). CLP/COP/PEN stay single-source (Reflector mirror) and are labeled as such.
-- **USDC peg check**: Chainlink USDC/USD + RedStone USDC; block new deals if USDC is off peg by more than a threshold.
-- Separate crate on `soroban-sdk 26` for the Pyth SDK, or port the Apache-2.0 parser to SDK 30.
-- Unit tests + fuzzing; deploy to testnet; point `trato` at it.
-- UI: per-source prices, the accepted rate, and "deviation / stale / single source" badges on the quote screen.
+- **Done 17 Dec:** `contracts/price-guard` on testnet as `CAJFQK3AMF45UOMVSUNTWTQD54TCSBDFIWNSZB45YMUD7N2ESR6Z7IPN`; 16 unit tests.
+  - `check(currency, pyth_update)` returns the rate to lock, or fails with the first check that did not pass.
+  - Reflector (through the FX proxy) is the rate that gets locked. For TRY/BRL/MXN/ARS a signed Pyth Pro update is required: it is verified through Pyth's testnet verifier (`CAYFT5JE…MRU52`), must be ≤ 60 s old (no replay), and must be within 150 bps of Reflector (ARS 300 bps).
+  - CLP/COP/PEN have no Pyth feed yet ("coming soon"): freshness + peg only, reported as `pyth_price: null`.
+  - USDC peg: Chainlink + RedStone; any fresh reading more than 100 bps off $1 blocks the lock; at least one fresh source required. `peg()` is a view for the UI.
+  - Pyth SDK 0.5 vendored onto soroban-sdk 30 (`vendor/pyth-lazer-stellar-sdk`, source unchanged, Apache-2.0).
+- **Design change from the first draft:** pull model, not a SEP-40 wrapper fed by a relayer. Pyth updates travel inside the deal transaction (Pyth's recommended pattern), so there is no relayer to trust or keep alive and no stored price to go stale. Cost: `trato` changes (below).
+- **Next:**
+  - `trato`: `create_deal` / `requote` take `pyth_update: Option<Bytes>` and call `price_guard.check`; store the deviation and peg offset with the locked rate; redeploy `trato` for Orbit.
+  - App: a server route fetches the signed update from Pyth Pro with the API key (never shipped to the browser); quote screen shows both prices, deviation, market open/closed, peg status and a "single source" badge for CLP/COP/PEN.
+  - Live positive-path check once the Pyth Pro trial key exists (only the rejection path is verified against the real verifier so far).
+  - Mainnet values: tighter `max_peg_age` (testnet feeds update every few hours, hence 24 h now).
 
 ### 21–23 Dec — Deposit from any chain (Circle CCTP)
 - Buyer funds a deal with USDC from Base Sepolia / Ethereum Sepolia: burn on EVM → attestation → mint on Stellar → fund the escrow.
