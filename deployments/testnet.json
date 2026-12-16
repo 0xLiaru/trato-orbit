@@ -16,7 +16,21 @@
     "pythProVerifier": "CAYFT5JE3UQTKT4Q6ZOZK4FXVYVT6RE3MFC7STA4UB6WAEGBT65MRU52",
     "chainlinkProxy": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
     "chainlinkUsdcUsdFeed": "01a80ff216000332000000000000000000000000000000000000000000000000",
-    "redstoneAdapter": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3"
+    "redstoneAdapter": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+    "cctp": {
+      "note": "Circle CCTP v2. EVM burns name CctpForwarder as mint recipient and destination caller; the deal escrow is forwardRecipient in hook data.",
+      "stellarDomain": 27,
+      "cctpForwarder": "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
+      "messageTransmitter": "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+      "tokenMessengerMinter": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+      "evmTokenMessengerV2": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+      "sourceDomains": {
+        "arcTestnet": 26,
+        "baseSepolia": 6,
+        "ethereumSepolia": 0
+      },
+      "relayer": "GCTRK3DBMK6Y2TAPHLJKNLQPNAB4CEDBOPCEA6S4SYPX3EEC5Z2PHGOQ"
+    }
   },
   "config": {
     "maxPriceAgeSeconds": 1800,

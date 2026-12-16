@@ -63,6 +63,8 @@ interface Scenario {
   target: "Proposed" | "Accepted" | "Active" | "Completed" | "Cancelled";
   /** Active/Completed deals: where each milestone ends up in the escrow. */
   stages?: Stage[];
+  /** Active deals: leave the escrow unfunded (it is funded cross-chain with `npm run cctp`). */
+  unfunded?: boolean;
   /** Milestone index -> demo document stamped on-chain before it is marked delivered. */
   documents?: Record<number, string>;
 }
@@ -121,6 +123,24 @@ const SCENARIOS: Scenario[] = [
     quoteTtl: DAY,
     target: "Completed",
     stages: ["released", "released"],
+  },
+  {
+    reference: "INV-CO-2026-044 / 3 kg green coffee samples by air courier, Medellin to Istanbul",
+    currency: "COP",
+    amount: 25_000,
+    milestones: [["Samples received in Istanbul", 10000]],
+    quoteTtl: DAY,
+    target: "Active",
+    unfunded: true,
+  },
+  {
+    reference: "INV-CO-2026-045 / 2 kg cacao nib samples by air courier, Tumaco to Istanbul",
+    currency: "COP",
+    amount: 20_000,
+    milestones: [["Samples received in Istanbul", 10000]],
+    quoteTtl: DAY,
+    target: "Active",
+    unfunded: true,
   },
   {
     reference: "INV-CL-0001 / 20 t frozen salmon fillets, Puerto Montt to Istanbul",
@@ -310,6 +330,7 @@ async function run(s: Scenario, existing: Deal[]) {
 
   if (!reached(deal, "Active")) deal = await openEscrow(deal);
   const contractId = deal.escrow!;
+  if (s.unfunded) return log(deal, "escrow open, waiting for a cross-chain deposit (npm run cctp)");
   await fund(deal, contractId);
   for (const [i, path] of Object.entries(s.documents ?? {})) deal = await stamp(deal, Number(i), path);
   for (const [i, stage] of (s.stages ?? []).entries()) await advanceMilestone(deal, contractId, i, stage);

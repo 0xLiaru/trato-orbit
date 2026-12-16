@@ -58,6 +58,12 @@ Consequences:
 
 ### 21–23 Dec — Deposit from any chain (Circle CCTP)
 - Buyer funds a deal with USDC from Base Sepolia / Ethereum Sepolia: burn on EVM → attestation → mint on Stellar → fund the escrow.
+- Built 17 Dec (testnet, Stellar CCTP domain 27):
+  - The burn names Circle's `CctpForwarder` as mint recipient and destination caller; hook data carries the deal's escrow as `forwardRecipient`, so the mint lands straight in the escrow. Checked first: Trustless Work counts USDC sent directly to an escrow as funded, and releases work from it.
+  - `/api/cctp/relay` (relayer key `CCTP_RELAYER_SECRET`) calls `mint_and_forward` once Circle attests; it relays only burns that pay a Trato deal's escrow and is idempotent (nonce check). The payer needs no Stellar account.
+  - Sources: Arc Testnet (gas and fast fee in USDC: fee 0), Base Sepolia (1.3 bps fast fee), Ethereum Sepolia (1 bps).
+  - Deal page: "Pay from another chain" panel (EVM wallet via EIP-1193); timeline shows the deposit with its source chain. `npm run cctp -- <deal> [arc|base|sepolia]` does the same from a script with `CCTP_DEMO_EVM_KEY`.
+  - Tested end to end on testnet from Arc: deal #6 fully funded (7.166309 USDC, mint tx 901ecb90…), deal #7 part-funded with 1 USDC in 12 s (mint tx e852ac3a…); #7 stays open for a wallet test in the panel. The relayer has its own account (sharing the FX pusher's account caused a sequence clash).
 
 ### 24–26 Dec — Per-deal deposit addresses (muxed contract addresses, Protocol 30)
 - Each deal gets its own address (contract `C…` + deal id), payable from any wallet or an exchange.

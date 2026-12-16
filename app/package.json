@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "tsx scripts/seed-demo.mts"
+    "seed": "tsx scripts/seed-demo.mts",
+    "cctp": "tsx scripts/cctp-deposit.mts"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
@@ -15,7 +16,8 @@
     "buffer": "^6.0.3",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "viem": "^2.58.13"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

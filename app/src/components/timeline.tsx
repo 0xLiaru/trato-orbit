@@ -60,7 +60,7 @@ export function Timeline({ deal, version }: { deal: Deal; version: number }) {
                   {t(e.title)}
                   {e.subject && ` · ${t(e.subject)}`}
                   <span className="ml-2 rounded bg-ink/5 px-1.5 py-0.5 align-middle text-[10px] font-normal text-muted">
-                    {e.source === "trato" ? "Trato" : "Escrow"}
+                    {e.source === "trato" ? "Trato" : e.source === "cctp" ? "Circle CCTP" : "Escrow"}
                   </span>
                 </p>
                 <time className="num text-xs text-muted" dateTime={e.at.toISOString()}>

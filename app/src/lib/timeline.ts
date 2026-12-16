@@ -2,12 +2,13 @@
 // the Trustless Work escrow's. Public RPC keeps events for about 7 days, so older
 // entries fall back to what the deal record itself stores.
 
-import { nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
-import { CONTRACTS, NETWORK } from "./config";
+import { Address, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { STELLAR_CCTP, chainByDomain } from "./cctp";
+import { CONTRACTS, NETWORK, USDC } from "./config";
 import { formatInvoice, formatPerUsd, formatUsdc, toHex } from "./format";
 import type { Deal } from "./trato";
 
-export type EventSource = "trato" | "escrow";
+export type EventSource = "trato" | "escrow" | "cctp";
 export type EventTone = "neutral" | "accent" | "ok" | "bad";
 
 export interface TimelineEvent {
@@ -170,13 +171,58 @@ function escrowEvents(events: rpc.Api.EventResponse[], deal: Deal): TimelineEven
   return out;
 }
 
+/**
+ * USDC that Circle's CctpForwarder minted and handed to the escrow: deposits paid from another
+ * chain. The source chain comes from the MessageTransmitter event in the same transaction.
+ */
+async function cctpDeposits(escrow: string, sinceUnix: number): Promise<TimelineEvent[]> {
+  const addr = (a: string) => new Address(a).toScVal().toXDR("base64");
+  const transfer = nativeToScVal("transfer", { type: "symbol" }).toXDR("base64");
+  const deposits = await fetchAll(
+    { type: "contract", contractIds: [USDC.contract], topics: [[transfer, addr(STELLAR_CCTP.forwarder), addr(escrow), "*"]] },
+    sinceUnix,
+  );
+  return Promise.all(
+    deposits.map(async (e): Promise<TimelineEvent> => {
+      const v = native(e.value);
+      const amount = typeof v === "bigint" ? v : ((v as { amount?: bigint } | null)?.amount ?? 0n);
+      let from: string | undefined;
+      try {
+        const res = await server().getEvents({
+          startLedger: e.ledger,
+          filters: [{ type: "contract", contractIds: [STELLAR_CCTP.messageTransmitter] }],
+          limit: 20,
+        });
+        const received = res.events.find((x) => x.txHash === e.txHash && name(x) === "message_received");
+        const body = (received ? native(received.value) : null) as { source_domain?: number } | null;
+        if (body?.source_domain !== undefined) {
+          const domain = Number(body.source_domain);
+          from = chainByDomain(domain)?.name ?? `CCTP domain ${domain}`;
+        }
+      } catch {
+        // the amount alone still tells the story
+      }
+      return {
+        id: e.id,
+        at: new Date(e.ledgerClosedAt),
+        tx: e.txHash,
+        source: "cctp",
+        tone: "ok",
+        title: "Escrow funded from another chain",
+        detail: [formatUsdc(amount), from].filter(Boolean).join(" · "),
+      };
+    }),
+  );
+}
+
 export async function loadTimeline(deal: Deal): Promise<TimelineEvent[]> {
   const dealTopic = nativeToScVal(deal.id, { type: "u64" }).toXDR("base64");
-  const [tratoRaw, escrowRaw] = await Promise.all([
+  const [tratoRaw, escrowRaw, crossChain] = await Promise.all([
     fetchAll({ type: "contract", contractIds: [CONTRACTS.trato], topics: [["*", dealTopic]] }, Number(deal.created_at)),
     deal.escrow
       ? fetchAll({ type: "contract", contractIds: [deal.escrow] }, Number(deal.created_at))
       : Promise.resolve([]),
+    deal.escrow ? cctpDeposits(deal.escrow, Number(deal.created_at)).catch(() => []) : Promise.resolve([]),
   ]);
 
   const events: TimelineEvent[] = [];
@@ -184,7 +230,7 @@ export async function loadTimeline(deal: Deal): Promise<TimelineEvent[]> {
     const entry = tratoEvent(e, deal);
     if (entry) events.push({ ...entry, id: e.id, at: new Date(e.ledgerClosedAt), tx: e.txHash, source: "trato" });
   }
-  events.push(...escrowEvents(escrowRaw, deal));
+  events.push(...escrowEvents(escrowRaw, deal), ...crossChain);
 
   // Older than the RPC's retention window: fall back to the deal record.
   if (!events.some((e) => e.title.startsWith("Deal created"))) {
