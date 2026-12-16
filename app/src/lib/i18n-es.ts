@@ -412,6 +412,25 @@ export const ES: Record<string, string> = {
   "Dispute resolved by the arbiter": "Disputa resuelta por el árbitro",
   "Funds split as decided": "Fondos repartidos según lo decidido",
   "a milestone": "un hito",
+
+  // --- price guard
+  "This currency has no price guard rule yet.": "Esta moneda aún no tiene una regla de control de precio.",
+  "This currency is cross-checked against Pyth, but no signed Pyth price was sent.": "Esta moneda se contrasta con Pyth, pero no se envió un precio firmado de Pyth.",
+  "The signed Pyth price was rejected by Pyth's verifier.": "El verificador de Pyth rechazó el precio firmado.",
+  "The signed Pyth price is too old. Try again; a fresh one is fetched each time.": "El precio firmado de Pyth es demasiado antiguo. Inténtalo de nuevo; cada vez se obtiene uno nuevo.",
+  "Reflector and Pyth disagree on this rate by more than the allowed limit, so it was not locked. Try again in a few minutes.": "Reflector y Pyth difieren en este tipo de cambio más de lo permitido, así que no se fijó. Inténtalo en unos minutos.",
+  "USDC is trading off its $1 peg, so new rates are not locked until it recovers.": "USDC cotiza fuera de su paridad de 1 dólar, así que no se fijan nuevos tipos de cambio hasta que se recupere.",
+  "The USDC price could not be confirmed by enough sources right now.": "En este momento no hay suficientes fuentes para confirmar el precio de USDC.",
+  "The price guard is unavailable right now.": "El control de precio no está disponible en este momento.",
+  "Price check": "Control de precio",
+  "Oracle only (no price guard)": "Solo oráculo (sin control de precio)",
+  "Cross-check": "Contraste",
+  "Single source: no Pyth feed for this currency yet": "Fuente única: Pyth aún no cotiza esta moneda",
+  "Pyth {rate}": "Pyth {rate}",
+  "{bps} bps apart": "{bps} pb de diferencia",
+  "FX market closed": "mercado cambiario cerrado",
+  "USDC peg": "Paridad USDC",
+  "{pct} from $1 · {n} sources": "{pct} de 1 US$ · {n} fuentes",
 };
 
 /** Dynamic strings (time spans, numbered labels) translated by shape. */

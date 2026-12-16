@@ -63,7 +63,7 @@ fn setup<'a>() -> Setup<'a> {
 
     let admin = Address::generate(&env);
     let currencies = vec![&env, symbol_short!("BRL"), symbol_short!("ARS")];
-    let id = env.register(Trato, (admin.clone(), oracle_id, 900u64, currencies));
+    let id = env.register(Trato, (admin.clone(), oracle_id, 900u64, currencies, None::<Address>));
     let client = TratoClient::new(&env, &id);
 
     Setup {
@@ -101,6 +101,7 @@ fn create(s: &Setup, currency: Symbol, amount: i128) -> u64 {
         &two_milestones(&s.env),
         &String::from_str(&s.env, "INV-001 / 2 containers of olive oil"),
         &3_600,
+        &None,
     )
 }
 
@@ -220,6 +221,7 @@ fn create_deal_validates_milestones() {
         &bad,
         &String::from_str(&s.env, "x"),
         &3_600,
+        &None,
     ));
     assert_eq!(e, contract_err(Error::InvalidMilestones));
 
@@ -233,6 +235,7 @@ fn create_deal_validates_milestones() {
         &empty,
         &String::from_str(&s.env, "x"),
         &3_600,
+        &None,
     ));
     assert_eq!(e, contract_err(Error::InvalidMilestones));
 }
@@ -249,6 +252,7 @@ fn create_deal_validates_parties_and_ttl() {
         &two_milestones(&s.env),
         &String::from_str(&s.env, "x"),
         &3_600,
+        &None,
     ));
     assert_eq!(e, contract_err(Error::InvalidParties));
 
@@ -261,6 +265,7 @@ fn create_deal_validates_parties_and_ttl() {
         &two_milestones(&s.env),
         &String::from_str(&s.env, "x"),
         &10,
+        &None,
     ));
     assert_eq!(e, contract_err(Error::InvalidQuoteTtl));
 }
@@ -297,7 +302,7 @@ fn accept_fails_after_quote_expiry_and_requote_refreshes() {
     let id = create(&s, symbol_short!("BRL"), 10_000_000);
 
     // requote is refused while the quote is still valid
-    let e = err(s.client.try_requote(&id));
+    let e = err(s.client.try_requote(&id, &None));
     assert_eq!(e, contract_err(Error::QuoteStillValid));
 
     let later = NOW + 3_601;
@@ -307,7 +312,7 @@ fn accept_fails_after_quote_expiry_and_requote_refreshes() {
 
     let new_rate = BRL_RATE + BRL_RATE / 10;
     s.oracle.set_price(&symbol_short!("BRL"), &new_rate, &later);
-    let d = s.client.requote(&id);
+    let d = s.client.requote(&id, &None);
     assert_eq!(d.rate, new_rate);
     assert_eq!(d.quote_expires_at, later + 3_600);
 
@@ -389,4 +394,172 @@ fn admin_manages_currencies() {
     s.client.set_currency(&symbol_short!("BRL"), &false);
     assert_eq!(s.env.auths()[0].0, s.admin);
     assert!(!s.client.is_supported(&symbol_short!("BRL")));
+}
+
+// ---------------------------------------------------------------- price guard
+
+mod guarded {
+    use super::*;
+    use price_guard::testutils::{pyth_payload, MockChainlink, MockChainlinkClient, MockRedStone, MockRedStoneClient, MockVerifier};
+
+    const USD_BRL: u32 = 1_506;
+    // 5.68781 BRL per USD, the inverse of BRL_RATE to 5 decimals (Pyth's FX precision).
+    const USD_BRL_MANTISSA: i64 = 568_781;
+
+    struct Guarded<'a> {
+        s: Setup<'a>,
+        guard: price_guard::PriceGuardClient<'a>,
+        redstone: MockRedStoneClient<'a>,
+    }
+
+    fn setup_guarded<'a>() -> Guarded<'a> {
+        let s = setup();
+        let env = &s.env;
+        let chainlink = MockChainlinkClient::new(env, &env.register(MockChainlink, ()));
+        let redstone = MockRedStoneClient::new(env, &env.register(MockRedStone, ()));
+        chainlink.set(&Some(99_980_339_000_000), &(NOW - 3_600));
+        redstone.set(&Some(99_984_383), &(NOW - 3_600));
+
+        let sources = price_guard::Sources {
+            fx_oracle: s.client.oracle(),
+            pyth_verifier: env.register(MockVerifier, ()),
+            chainlink: chainlink.address.clone(),
+            chainlink_feed: BytesN::from_array(env, &[1; 32]),
+            redstone: redstone.address.clone(),
+            redstone_feed: String::from_str(env, "USDC"),
+        };
+        let params = price_guard::Params {
+            max_fx_age: 1_800,
+            max_pyth_age: 60,
+            peg_band_bps: 100,
+            max_peg_age: 86_400,
+            min_peg_sources: 1,
+        };
+        let guard_id = env.register(price_guard::PriceGuard, (s.admin.clone(), sources, params));
+        let guard = price_guard::PriceGuardClient::new(env, &guard_id);
+        guard.set_guard(
+            &symbol_short!("BRL"),
+            &Some(price_guard::CurrencyGuard {
+                pyth_feed: Some(USD_BRL),
+                pyth_inverted: true,
+                max_deviation_bps: 150,
+            }),
+        );
+        guard.set_guard(
+            &symbol_short!("ARS"),
+            &Some(price_guard::CurrencyGuard {
+                pyth_feed: None,
+                pyth_inverted: false,
+                max_deviation_bps: 150,
+            }),
+        );
+        s.client.set_price_guard(&Some(guard_id));
+        Guarded { s, guard, redstone }
+    }
+
+    fn brl_update(env: &Env, mantissa: i64, signed_at: u64) -> Option<Bytes> {
+        Some(pyth_payload(env, signed_at, USD_BRL, mantissa, -5, 0))
+    }
+
+    fn try_create(
+        s: &Setup,
+        currency: Symbol,
+        update: Option<Bytes>,
+    ) -> Result<Result<u64, soroban_sdk::Error>, Result<soroban_sdk::Error, soroban_sdk::InvokeError>> {
+        s.client.try_create_deal(
+            &s.seller,
+            &s.buyer,
+            &s.arbiter,
+            &currency,
+            &100_000_000, // 1,000,000.00 BRL
+            &two_milestones(&s.env),
+            &String::from_str(&s.env, "INV-002"),
+            &3_600,
+            &update,
+        )
+    }
+
+    #[test]
+    fn locks_a_cross_checked_rate_and_stores_the_findings() {
+        let g = setup_guarded();
+        let s = &g.s;
+        let id = try_create(s, symbol_short!("BRL"), brl_update(&s.env, USD_BRL_MANTISSA, NOW - 5)).unwrap().unwrap();
+        let d = s.client.get_deal(&id);
+        assert_eq!(d.rate, BRL_RATE);
+        let RateCheck::Guarded(c) = d.rate_check else { panic!("expected a guarded rate") };
+        assert_eq!(c.pyth_price, Some(17_581_459_296_284));
+        assert_eq!(c.deviation_bps, Some(1));
+        assert_eq!(c.market_open, Some(true));
+        assert_eq!(c.peg_offset_bps, 2);
+        assert_eq!(c.peg_sources, 2);
+    }
+
+    #[test]
+    fn single_source_currencies_are_marked_as_such() {
+        let g = setup_guarded();
+        let s = &g.s;
+        let id = try_create(s, symbol_short!("ARS"), None).unwrap().unwrap();
+        let RateCheck::Guarded(c) = s.client.get_deal(&id).rate_check else { panic!() };
+        assert_eq!(c.pyth_price, None);
+        assert_eq!(c.deviation_bps, None);
+    }
+
+    #[test]
+    fn guard_failures_surface_as_trato_errors() {
+        let g = setup_guarded();
+        let s = &g.s;
+        let brl = symbol_short!("BRL");
+        assert_eq!(err(try_create(s, brl.clone(), None)), contract_err(Error::PythUpdateRequired));
+        // Pyth 3.7% away from Reflector.
+        assert_eq!(err(try_create(s, brl.clone(), brl_update(&s.env, 590_000, NOW - 5))), contract_err(Error::PriceDeviation));
+        assert_eq!(err(try_create(s, brl.clone(), brl_update(&s.env, USD_BRL_MANTISSA, NOW - 120))), contract_err(Error::PythUpdateStale));
+        let mut forged = pyth_payload(&s.env, NOW - 5, USD_BRL, USD_BRL_MANTISSA, -5, 0);
+        forged.set(0, 0xFF);
+        assert_eq!(err(try_create(s, brl.clone(), Some(forged))), contract_err(Error::PythUpdateInvalid));
+
+        g.redstone.set(&Some(97_000_000), &(NOW - 60)); // USDC at $0.97
+        assert_eq!(err(try_create(s, brl, brl_update(&s.env, USD_BRL_MANTISSA, NOW - 5))), contract_err(Error::UsdcDepegged));
+        assert_eq!(s.client.deal_count(), 0);
+    }
+
+    #[test]
+    fn currencies_without_a_guard_rule_cannot_be_locked() {
+        let g = setup_guarded();
+        g.guard.set_guard(&symbol_short!("ARS"), &None);
+        assert_eq!(err(try_create(&g.s, symbol_short!("ARS"), None)), contract_err(Error::CurrencyNotGuarded));
+    }
+
+    #[test]
+    fn requote_runs_the_guard_again() {
+        let g = setup_guarded();
+        let s = &g.s;
+        let id = try_create(s, symbol_short!("BRL"), brl_update(&s.env, USD_BRL_MANTISSA, NOW - 5)).unwrap().unwrap();
+
+        let later = NOW + 3_601;
+        s.env.ledger().set_timestamp(later);
+        s.oracle.set_price(&symbol_short!("BRL"), &17_600_000_000_000, &later);
+        assert_eq!(err(s.client.try_requote(&id, &None)), contract_err(Error::PythUpdateRequired));
+
+        let d = s.client.requote(&id, &brl_update(&s.env, 568_180, later - 2));
+        assert_eq!(d.rate, 17_600_000_000_000);
+        assert_eq!(d.rate_check.deviation_bps(), Some(1));
+    }
+
+    #[test]
+    fn guard_must_read_the_same_oracle() {
+        let g = setup_guarded();
+        let s = &g.s;
+        let other_oracle = s.env.register(MockOracle, ());
+        assert_eq!(err(s.client.try_set_oracle(&other_oracle, &900)), contract_err(Error::PriceGuardUnavailable));
+
+        // Removing the guard brings back unchecked locks.
+        s.client.set_price_guard(&None);
+        assert_eq!(s.client.price_guard(), None);
+        let id = try_create(s, symbol_short!("BRL"), None).unwrap().unwrap();
+        assert_eq!(s.client.get_deal(&id).rate_check, RateCheck::Unchecked);
+
+        // A guard wired to another oracle is refused.
+        s.client.set_oracle(&other_oracle, &900);
+        assert_eq!(err(s.client.try_set_price_guard(&Some(g.guard.address.clone()))), contract_err(Error::PriceGuardUnavailable));
+    }
 }

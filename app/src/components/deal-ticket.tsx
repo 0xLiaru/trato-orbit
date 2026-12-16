@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LEGACY_TRATO, NETWORK } from "@/lib/config";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
@@ -54,9 +54,14 @@ export function DealTicket() {
           <Chip>{t("Soroban deal contract")}</Chip>
           <Chip>{t("Reflector FX oracle")}</Chip>
           <Chip>{t("Trustless Work escrow")}</Chip>
-          <Link href="/deals/2" className="ml-auto font-medium text-accent hover:underline">
+          <a
+            href={`${NETWORK.explorer}/contract/${LEGACY_TRATO}`}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto font-medium text-accent hover:underline"
+          >
             {t("Open on testnet")} →
-          </Link>
+          </a>
         </div>
       </div>
 

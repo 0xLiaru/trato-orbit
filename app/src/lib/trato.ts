@@ -78,6 +78,14 @@ const ERROR_TEXT: Record<number, string> = {
   12: "Milestone not found.",
   13: "Only the seller or the buyer of this deal can do this.",
   14: "The amount is too large.",
+  15: "This currency has no price guard rule yet.",
+  16: "This currency is cross-checked against Pyth, but no signed Pyth price was sent.",
+  17: "The signed Pyth price was rejected by Pyth's verifier.",
+  18: "The signed Pyth price is too old. Try again; a fresh one is fetched each time.",
+  19: "Reflector and Pyth disagree on this rate by more than the allowed limit, so it was not locked. Try again in a few minutes.",
+  20: "USDC is trading off its $1 peg, so new rates are not locked until it recovers.",
+  21: "The USDC price could not be confirmed by enough sources right now.",
+  22: "The price guard is unavailable right now.",
 };
 
 /** Turns contract, wallet and RPC errors into a sentence a user can act on. */

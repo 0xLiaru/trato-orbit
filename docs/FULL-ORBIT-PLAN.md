@@ -44,10 +44,16 @@ Consequences:
   - USDC peg: Chainlink + RedStone; any fresh reading more than 100 bps off $1 blocks the lock; at least one fresh source required. `peg()` is a view for the UI.
   - Pyth SDK 0.5 vendored onto soroban-sdk 30 (`vendor/pyth-lazer-stellar-sdk`, source unchanged, Apache-2.0).
 - **Design change from the first draft:** pull model, not a SEP-40 wrapper fed by a relayer. Pyth updates travel inside the deal transaction (Pyth's recommended pattern), so there is no relayer to trust or keep alive and no stored price to go stale. Cost: `trato` changes (below).
+- **Done 17 Dec — wired into `trato`:** new testnet deal contract `CAC3C2CX7CKLCXBYQVCGQFHDWBGOXCFVUFB6LUKX2FUV3WEMOMPZNPLS` (the pre-Orbit one, `CDJYY…E3FP`, keeps its old deals for the original site).
+  - `create_deal` / `requote` take `pyth_update: Option<Bytes>` and run `price_guard.check`; the guard must read the same FX oracle and return the same price, or the lock fails.
+  - Each deal stores `rate_check`: `Unchecked`, or `Guarded` with Pyth price, deviation, market open/closed, USDC peg offset and fresh source count. Guard failures surface as trato errors 15–22.
+  - 22 trato tests (6 run the real price-guard with mocked Pyth/Chainlink/RedStone via its `testutils` feature).
+  - App: `/api/pyth/[currency]` fetches the signed `leEcdsa` update with `PYTH_API_KEY` (server-side only); deal page shows cross-check and USDC peg rows; error texts in EN/ES/PT/TR.
+  - Verified live: CLP deal #1 (CLI) and PEN deal #2 (UI) locked through the guard; TRY without an update is refused (#16).
 - **Next:**
-  - `trato`: `create_deal` / `requote` take `pyth_update: Option<Bytes>` and call `price_guard.check`; store the deviation and peg offset with the locked rate; redeploy `trato` for Orbit.
-  - App: a server route fetches the signed update from Pyth Pro with the API key (never shipped to the browser); quote screen shows both prices, deviation, market open/closed, peg status and a "single source" badge for CLP/COP/PEN.
-  - Live positive-path check once the Pyth Pro trial key exists (only the rejection path is verified against the real verifier so far).
+  - Get the Pyth Pro trial key, put it in `app/.env.local` as `PYTH_API_KEY`, then verify a TRY/BRL lock end to end.
+  - Quote screen: show which check will run (cross-checked vs single source) and the live peg before signing.
+  - Seed demo deals on the new contract (the deal list starts empty).
   - Mainnet values: tighter `max_peg_age` (testnet feeds update every few hours, hence 24 h now).
 
 ### 21–23 Dec — Deposit from any chain (Circle CCTP)

@@ -7,8 +7,12 @@ export const NETWORK = {
   explorer: "https://stellar.expert/explorer/testnet",
 } as const;
 
+/** The pre-Orbit deal contract (no price guard); the landing ticket shows its deal #2. */
+export const LEGACY_TRATO = "CDJYYJGBNOCWCYVH4LI4CXNJURLI7GMKNMYDRNKCQVL7Y2SZ7PWGE3FP";
+
 export const CONTRACTS = {
-  trato: "CDJYYJGBNOCWCYVH4LI4CXNJURLI7GMKNMYDRNKCQVL7Y2SZ7PWGE3FP",
+  /** Trato Orbit deal contract: every rate passes the price guard before it is locked. */
+  trato: "CAC3C2CX7CKLCXBYQVCGQFHDWBGOXCFVUFB6LUKX2FUV3WEMOMPZNPLS",
   fxProxy: "CA5IHH725PEPIGQJPAHIXBLXW5ANHHMRVCQ2IHUHFGTCBRGVIQUJGYF6",
   priceGuard: "CAJFQK3AMF45UOMVSUNTWTQD54TCSBDFIWNSZB45YMUD7N2ESR6Z7IPN",
 } as const;

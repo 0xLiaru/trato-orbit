@@ -413,6 +413,25 @@ export const TR: Record<string, string> = {
   "Dispute resolved by the arbiter": "İtiraz hakem tarafından çözüldü",
   "Funds split as decided": "Para karara göre paylaştırıldı",
   "a milestone": "bir aşama",
+
+  // --- price guard
+  "This currency has no price guard rule yet.": "Bu para birimi için henüz fiyat kontrol kuralı yok.",
+  "This currency is cross-checked against Pyth, but no signed Pyth price was sent.": "Bu para birimi Pyth ile karşılaştırılıyor, ancak imzalı bir Pyth fiyatı gönderilmedi.",
+  "The signed Pyth price was rejected by Pyth's verifier.": "İmzalı Pyth fiyatı Pyth'in doğrulayıcısı tarafından reddedildi.",
+  "The signed Pyth price is too old. Try again; a fresh one is fetched each time.": "İmzalı Pyth fiyatı çok eski. Tekrar deneyin; her seferinde yenisi alınır.",
+  "Reflector and Pyth disagree on this rate by more than the allowed limit, so it was not locked. Try again in a few minutes.": "Reflector ve Pyth bu kurda izin verilenden fazla ayrışıyor, bu yüzden kur sabitlenmedi. Birkaç dakika sonra tekrar deneyin.",
+  "USDC is trading off its $1 peg, so new rates are not locked until it recovers.": "USDC 1 dolar sabitinden sapmış durumda; toparlanana kadar yeni kur sabitlenmiyor.",
+  "The USDC price could not be confirmed by enough sources right now.": "USDC fiyatı şu anda yeterli kaynakla doğrulanamıyor.",
+  "The price guard is unavailable right now.": "Fiyat kontrolü şu anda kullanılamıyor.",
+  "Price check": "Fiyat kontrolü",
+  "Oracle only (no price guard)": "Yalnızca oracle (fiyat kontrolü yok)",
+  "Cross-check": "Çapraz kontrol",
+  "Single source: no Pyth feed for this currency yet": "Tek kaynak: Pyth bu para birimini henüz vermiyor",
+  "Pyth {rate}": "Pyth {rate}",
+  "{bps} bps apart": "{bps} baz puan fark",
+  "FX market closed": "döviz piyasası kapalı",
+  "USDC peg": "USDC sabiti",
+  "{pct} from $1 · {n} sources": "1 $'dan {pct} · {n} kaynak",
 };
 
 const TR_UNITS: Record<string, string> = { min: "dk", h: "sa", d: "gün" };

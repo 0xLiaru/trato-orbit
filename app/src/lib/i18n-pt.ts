@@ -413,6 +413,25 @@ export const PT: Record<string, string> = {
   "Dispute resolved by the arbiter": "Disputa resolvida pelo árbitro",
   "Funds split as decided": "Fundos divididos conforme decidido",
   "a milestone": "uma etapa",
+
+  // --- price guard
+  "This currency has no price guard rule yet.": "Esta moeda ainda não tem uma regra de verificação de preço.",
+  "This currency is cross-checked against Pyth, but no signed Pyth price was sent.": "Esta moeda é conferida com a Pyth, mas nenhum preço assinado da Pyth foi enviado.",
+  "The signed Pyth price was rejected by Pyth's verifier.": "O verificador da Pyth rejeitou o preço assinado.",
+  "The signed Pyth price is too old. Try again; a fresh one is fetched each time.": "O preço assinado da Pyth está antigo demais. Tente de novo; um novo é obtido a cada vez.",
+  "Reflector and Pyth disagree on this rate by more than the allowed limit, so it was not locked. Try again in a few minutes.": "Reflector e Pyth divergem nesta cotação mais do que o permitido, então ela não foi travada. Tente em alguns minutos.",
+  "USDC is trading off its $1 peg, so new rates are not locked until it recovers.": "O USDC está fora da paridade de 1 dólar, então novas cotações não são travadas até ele se recuperar.",
+  "The USDC price could not be confirmed by enough sources right now.": "No momento não há fontes suficientes para confirmar o preço do USDC.",
+  "The price guard is unavailable right now.": "A verificação de preço está indisponível no momento.",
+  "Price check": "Verificação de preço",
+  "Oracle only (no price guard)": "Só oráculo (sem verificação de preço)",
+  "Cross-check": "Conferência",
+  "Single source: no Pyth feed for this currency yet": "Fonte única: a Pyth ainda não cota esta moeda",
+  "Pyth {rate}": "Pyth {rate}",
+  "{bps} bps apart": "{bps} pb de diferença",
+  "FX market closed": "mercado de câmbio fechado",
+  "USDC peg": "Paridade USDC",
+  "{pct} from $1 · {n} sources": "{pct} de US$ 1 · {n} fontes",
 };
 
 /** Dynamic strings (time spans, numbered labels) translated by shape. */

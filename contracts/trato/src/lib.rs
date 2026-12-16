@@ -12,17 +12,23 @@
 //!    and tamper-proof evidence (document hashes) for each milestone.
 //! 4. The buyer closes the deal once every milestone is settled.
 //!
+//! When a price guard is configured (`set_price_guard`), every rate is checked by it before
+//! it is locked: the FX rate is cross-checked against a signed Pyth Pro update, and the USDC
+//! peg against Chainlink and RedStone. The guard's findings are stored with the deal.
+//!
 //! Amounts: invoice amounts use 2 decimals (minor units, e.g. cents/centavos);
 //! USDC amounts use 7 decimals, as Stellar assets do. USDC is treated as 1:1 with USD.
 
 #![no_std]
 
+mod guard;
 mod oracle;
 
+use guard::{GuardError, PriceGuardClient};
 use oracle::{Asset, ReflectorClient};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
-    BytesN, Env, String, Symbol, Vec,
+    Bytes, BytesN, Env, String, Symbol, Vec,
 };
 
 /// Decimals of invoice amounts (minor units).
@@ -59,6 +65,22 @@ pub enum Error {
     MilestoneNotFound = 12,
     NotAParty = 13,
     Overflow = 14,
+    /// The price guard has no rule for this currency.
+    CurrencyNotGuarded = 15,
+    /// The currency is cross-checked against Pyth, but no Pyth update was sent.
+    PythUpdateRequired = 16,
+    /// Pyth's verifier rejected the update, or it has no price for the currency.
+    PythUpdateInvalid = 17,
+    /// The Pyth update was signed too long ago.
+    PythUpdateStale = 18,
+    /// The FX oracle and Pyth disagree by more than the allowed limit.
+    PriceDeviation = 19,
+    /// USDC is trading off its $1 peg.
+    UsdcDepegged = 20,
+    /// Too few USDC price sources have fresh data to confirm the peg.
+    PegUnverified = 21,
+    /// The price guard could not be reached, or reads a different FX oracle than Trato.
+    PriceGuardUnavailable = 22,
 }
 
 #[contracttype]
@@ -113,6 +135,42 @@ pub struct Quote {
     pub usdc_amount: i128,
 }
 
+/// What the price guard found when the rate was locked.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GuardCheck {
+    /// Pyth's rate in the same format as `Deal::rate`; `None` when the currency has no
+    /// Pyth feed and the rate comes from a single source.
+    pub pyth_price: Option<i128>,
+    /// Gap between the locked rate and Pyth, in basis points.
+    pub deviation_bps: Option<u32>,
+    /// False when Pyth reported the FX market closed (weekends, holidays).
+    pub market_open: Option<bool>,
+    /// Largest distance of a fresh USDC reading from $1, in basis points.
+    pub peg_offset_bps: u32,
+    /// USDC price sources with fresh data.
+    pub peg_sources: u32,
+}
+
+/// How the locked rate was checked.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RateCheck {
+    /// No price guard was configured: the rate is the oracle's, checked for freshness only.
+    Unchecked,
+    /// The rate passed the price guard.
+    Guarded(GuardCheck),
+}
+
+impl RateCheck {
+    pub fn deviation_bps(&self) -> Option<u32> {
+        match self {
+            RateCheck::Guarded(g) => g.deviation_bps,
+            RateCheck::Unchecked => None,
+        }
+    }
+}
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Deal {
@@ -128,6 +186,8 @@ pub struct Deal {
     pub rate_decimals: u32,
     pub rate_timestamp: u64,
     pub usdc_amount: i128,
+    /// How the locked rate was checked, with the price guard's findings.
+    pub rate_check: RateCheck,
     pub quote_ttl: u64,
     pub quote_expires_at: u64,
     pub milestones: Vec<Milestone>,
@@ -144,6 +204,7 @@ enum DataKey {
     Admin,
     Oracle,
     MaxPriceAge,
+    PriceGuard,
     NextDealId,
     Currency(Symbol),
     Deal(u64),
@@ -162,6 +223,7 @@ pub struct DealCreated {
     pub invoice_amount: i128,
     pub usdc_amount: i128,
     pub rate: i128,
+    pub deviation_bps: Option<u32>,
 }
 
 #[contractevent]
@@ -171,6 +233,7 @@ pub struct DealRequoted {
     pub deal_id: u64,
     pub rate: i128,
     pub usdc_amount: i128,
+    pub deviation_bps: Option<u32>,
 }
 
 #[contractevent]
@@ -222,16 +285,22 @@ pub struct Trato;
 impl Trato {
     /// `oracle`: Reflector FX oracle (base USD). `max_price_age`: seconds after which
     /// an oracle price is considered stale. `currencies`: invoice currencies enabled at deploy.
+    /// `price_guard`: optional price guard; it must read the same FX oracle.
     pub fn __constructor(
         env: Env,
         admin: Address,
         oracle: Address,
         max_price_age: u64,
         currencies: Vec<Symbol>,
+        price_guard: Option<Address>,
     ) {
         let s = env.storage().instance();
         s.set(&DataKey::Admin, &admin);
         s.set(&DataKey::Oracle, &oracle);
+        if let Some(g) = price_guard {
+            Self::check_guard_oracle(&env, &g, &oracle);
+            s.set(&DataKey::PriceGuard, &g);
+        }
         s.set(&DataKey::MaxPriceAge, &max_price_age);
         s.set(&DataKey::NextDealId, &1u64);
         for c in currencies.iter() {
@@ -253,8 +322,25 @@ impl Trato {
 
     pub fn set_oracle(env: Env, oracle: Address, max_price_age: u64) {
         Self::admin(&env).require_auth();
+        if let Some(g) = env.storage().instance().get::<_, Address>(&DataKey::PriceGuard) {
+            Self::check_guard_oracle(&env, &g, &oracle);
+        }
         env.storage().instance().set(&DataKey::Oracle, &oracle);
         env.storage().instance().set(&DataKey::MaxPriceAge, &max_price_age);
+    }
+
+    /// Sets the price guard every locked rate must pass, or removes it with `None`.
+    pub fn set_price_guard(env: Env, price_guard: Option<Address>) {
+        Self::admin(&env).require_auth();
+        let s = env.storage().instance();
+        match price_guard {
+            Some(g) => {
+                let oracle: Address = s.get(&DataKey::Oracle).unwrap();
+                Self::check_guard_oracle(&env, &g, &oracle);
+                s.set(&DataKey::PriceGuard, &g);
+            }
+            None => s.remove(&DataKey::PriceGuard),
+        }
     }
 
     pub fn set_admin(env: Env, new_admin: Address) {
@@ -272,7 +358,12 @@ impl Trato {
         env.storage().instance().get(&DataKey::Oracle).unwrap()
     }
 
-    /// Price an invoice at the current oracle rate without creating a deal.
+    pub fn price_guard(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PriceGuard)
+    }
+
+    /// Price an invoice at the current oracle rate without creating a deal. This is a
+    /// preview: it does not run the price guard, which `create_deal` and `requote` do.
     pub fn quote(env: Env, currency: Symbol, invoice_amount: i128) -> Quote {
         Self::fetch_quote(&env, &currency, invoice_amount)
     }
@@ -290,6 +381,8 @@ impl Trato {
     // ------------------------------------------------------------ deal flow
 
     /// Seller creates a deal; the USDC amounts are locked at the current oracle rate.
+    /// `pyth_update`: a signed Pyth Pro update, required when the price guard cross-checks
+    /// the currency against Pyth (TRY, BRL, MXN, ARS); otherwise pass `None`.
     #[allow(clippy::too_many_arguments)]
     pub fn create_deal(
         env: Env,
@@ -301,6 +394,7 @@ impl Trato {
         milestones: Vec<MilestoneInput>,
         reference: String,
         quote_ttl: u64,
+        pyth_update: Option<Bytes>,
     ) -> u64 {
         seller.require_auth();
 
@@ -313,6 +407,7 @@ impl Trato {
         Self::validate_milestones(&env, &milestones);
 
         let q = Self::fetch_quote(&env, &currency, invoice_amount);
+        let rate_check = Self::run_guard(&env, &q, pyth_update);
         let now = env.ledger().timestamp();
 
         let id: u64 = env.storage().instance().get(&DataKey::NextDealId).unwrap();
@@ -342,6 +437,7 @@ impl Trato {
             rate_decimals: 0,
             rate_timestamp: 0,
             usdc_amount: 0,
+            rate_check,
             quote_ttl,
             quote_expires_at: 0,
             milestones: terms,
@@ -361,13 +457,15 @@ impl Trato {
             invoice_amount,
             usdc_amount: deal.usdc_amount,
             rate: deal.rate,
+            deviation_bps: deal.rate_check.deviation_bps(),
         }
         .publish(&env);
         id
     }
 
-    /// Seller refreshes an expired quote at the current oracle rate.
-    pub fn requote(env: Env, deal_id: u64) -> Deal {
+    /// Seller refreshes an expired quote at the current oracle rate. `pyth_update` as in
+    /// `create_deal`.
+    pub fn requote(env: Env, deal_id: u64, pyth_update: Option<Bytes>) -> Deal {
         let mut deal = Self::load(&env, deal_id);
         deal.seller.require_auth();
         Self::expect_status(&env, &deal, DealStatus::Proposed);
@@ -375,12 +473,14 @@ impl Trato {
             panic_with_error!(&env, Error::QuoteStillValid);
         }
         let q = Self::fetch_quote(&env, &deal.currency, deal.invoice_amount);
+        deal.rate_check = Self::run_guard(&env, &q, pyth_update);
         Self::apply_quote(&env, &mut deal, &q);
         Self::save(&env, &deal);
         DealRequoted {
             deal_id,
             rate: deal.rate,
             usdc_amount: deal.usdc_amount,
+            deviation_bps: deal.rate_check.deviation_bps(),
         }
         .publish(&env);
         deal
@@ -576,6 +676,36 @@ impl Trato {
         }
     }
 
+    /// Runs the price guard on a freshly read quote, if one is configured. The guard reads
+    /// the same oracle in the same transaction, so it must see exactly the same price.
+    fn run_guard(env: &Env, q: &Quote, pyth_update: Option<Bytes>) -> RateCheck {
+        let Some(addr) = env.storage().instance().get::<_, Address>(&DataKey::PriceGuard) else {
+            return RateCheck::Unchecked;
+        };
+        let g = match PriceGuardClient::new(env, &addr).try_check(&q.currency, &pyth_update) {
+            Ok(Ok(g)) => g,
+            Err(Ok(e)) => panic_with_error!(env, guard_error(e)),
+            _ => panic_with_error!(env, Error::PriceGuardUnavailable),
+        };
+        if g.price != q.rate || g.timestamp != q.rate_timestamp {
+            panic_with_error!(env, Error::PriceGuardUnavailable);
+        }
+        RateCheck::Guarded(GuardCheck {
+            pyth_price: g.pyth_price,
+            deviation_bps: g.deviation_bps,
+            market_open: g.market_open,
+            peg_offset_bps: g.peg.max_offset_bps,
+            peg_sources: g.peg.fresh_sources,
+        })
+    }
+
+    fn check_guard_oracle(env: &Env, guard: &Address, oracle: &Address) {
+        match PriceGuardClient::new(env, guard).try_sources() {
+            Ok(Ok(s)) if s.fx_oracle == *oracle => {}
+            _ => panic_with_error!(env, Error::PriceGuardUnavailable),
+        }
+    }
+
     /// Writes the quote into the deal and splits amounts across milestones.
     /// The last milestone takes the rounding remainder so the parts always add up.
     fn apply_quote(env: &Env, deal: &mut Deal, q: &Quote) {
@@ -604,6 +734,21 @@ impl Trato {
             }
             deal.milestones.set(i, m);
         }
+    }
+}
+
+fn guard_error(e: GuardError) -> Error {
+    match e {
+        GuardError::NotGuarded => Error::CurrencyNotGuarded,
+        GuardError::FxUnavailable => Error::PriceUnavailable,
+        GuardError::FxStale => Error::PriceStale,
+        GuardError::PythUpdateRequired => Error::PythUpdateRequired,
+        GuardError::PythInvalid | GuardError::PythFeedMissing => Error::PythUpdateInvalid,
+        GuardError::PythStale => Error::PythUpdateStale,
+        GuardError::PriceDeviation => Error::PriceDeviation,
+        GuardError::UsdcDepegged => Error::UsdcDepegged,
+        GuardError::PegUnverified => Error::PegUnverified,
+        GuardError::InvalidConfig => Error::PriceGuardUnavailable,
     }
 }
 

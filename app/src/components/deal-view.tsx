@@ -21,6 +21,7 @@ import { Address, Badge, Button, Card, CountryMark, Field, inputClass, Notice, S
 import { currencyInfo, SOURCE_LABEL } from "@/lib/config";
 import { formatDateTime, formatInvoice, formatPercent, formatPerUsd, formatUsdc, timeAgo, timeLeft, toHex } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
+import { fetchPythUpdate } from "@/lib/pyth";
 import { ConnectOptions } from "./connect";
 import { describeError, getDeal, submit, writeClient, type Deal } from "@/lib/trato";
 import { useWallet } from "@/lib/wallet";
@@ -166,6 +167,7 @@ export function DealView({ idParam }: { idParam: string }) {
             <dl className="mt-6 grid gap-x-6 gap-y-2 border-t border-line pt-4 text-sm sm:grid-cols-2">
               <Row label={t("Rate source")}>{t(SOURCE_LABEL[info.source])}</Row>
               <Row label={t("Oracle timestamp")}>{formatDateTime(deal.rate_timestamp, lang)}</Row>
+              <RateCheckRows deal={deal} />
               <Row label={t("Created")}>{formatDateTime(deal.created_at, lang)}</Row>
               <Row label={t("Quote")}>
                 {status === "Proposed" ? (
@@ -278,7 +280,7 @@ export function DealView({ idParam }: { idParam: string }) {
             busy={busy}
             connected={!!me}
             onAccept={() => act("Accept", (c) => c.accept_deal({ deal_id: deal.id }))}
-            onRequote={() => act("Re-quote", (c) => c.requote({ deal_id: deal.id }))}
+            onRequote={() => act("Re-quote", async (c) => c.requote({ deal_id: deal.id, pyth_update: await fetchPythUpdate(deal.currency) }))}
             onComplete={() => act("Complete", (c) => c.complete_deal({ deal_id: deal.id }))}
             onCancel={() => act("Cancel", (c) => c.cancel_deal({ deal_id: deal.id, caller: me! }))}
           />
@@ -589,5 +591,33 @@ function Actions({
         )}
       </div>
     </Card>
+  );
+}
+
+/** What the on-chain price guard found when the rate was locked. */
+function RateCheckRows({ deal }: { deal: Deal }) {
+  const t = useT();
+  const check = deal.rate_check;
+  if (check.tag === "Unchecked") return <Row label={t("Price check")}>{t("Oracle only (no price guard)")}</Row>;
+  const g = check.values[0];
+  return (
+    <>
+      <Row label={t("Cross-check")}>
+        {g.pyth_price === undefined || g.pyth_price === null ? (
+          <span className="text-muted">{t("Single source: no Pyth feed for this currency yet")}</span>
+        ) : (
+          <span className="num">
+            {t("Pyth {rate}", { rate: formatPerUsd(g.pyth_price, deal.rate_decimals, deal.currency) })} ·{" "}
+            <span className="text-ok">{t("{bps} bps apart", { bps: String(g.deviation_bps ?? 0) })}</span>
+            {g.market_open === false && <span className="text-muted"> · {t("FX market closed")}</span>}
+          </span>
+        )}
+      </Row>
+      <Row label={t("USDC peg")}>
+        <span className="num">
+          {t("{pct} from $1 · {n} sources", { pct: formatPercent(g.peg_offset_bps / 100), n: String(g.peg_sources) })}
+        </span>
+      </Row>
+    </>
   );
 }

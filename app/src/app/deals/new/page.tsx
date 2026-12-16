@@ -18,6 +18,7 @@ import {
 } from "@/lib/config";
 import { formatInvoice, formatNumber, formatPercent, formatPerUsd, formatUsdc, isCommaDecimal, parseAmount, timeAgo } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
+import { fetchPythUpdate } from "@/lib/pyth";
 import { describeError, getQuote, submit, writeClient, type Quote } from "@/lib/trato";
 import { useWallet } from "@/lib/wallet";
 
@@ -138,6 +139,8 @@ export default function NewDealPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
+      // Signed Pyth price for the on-chain cross-check (undefined for single-source currencies).
+      const pyth_update = await fetchPythUpdate(currency);
       const client = writeClient(wallet.address, wallet.signTransaction);
       const tx = await client.create_deal({
         seller: wallet.address,
@@ -148,6 +151,7 @@ export default function NewDealPage() {
         milestones: milestones.map((m, i) => ({ title: m.title.trim(), bps: bpsList[i]! })),
         reference: reference.trim(),
         quote_ttl: BigInt(ttl),
+        pyth_update,
       });
       const { result } = await submit(tx);
       router.push(`/deals/${result.toString()}`);
