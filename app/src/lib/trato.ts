@@ -26,7 +26,10 @@ export function writeClient(publicKey: string, signTransaction: SignTransaction)
 
 export async function getDeal(id: bigint): Promise<Deal> {
   const tx = await readClient().get_deal({ deal_id: id });
-  return tx.result;
+  // A failed simulation (no such deal) comes back as { error } rather than a throw.
+  const deal = tx.result as Deal | { error?: unknown };
+  if (!deal || "error" in deal || !("id" in deal)) throw new Error("Deal not found.");
+  return deal;
 }
 
 export async function dealCount(): Promise<bigint> {

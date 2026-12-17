@@ -8,7 +8,7 @@ import { CONTRACTS, NETWORK, USDC } from "./config";
 import { formatInvoice, formatPerUsd, formatUsdc, toHex } from "./format";
 import type { Deal } from "./trato";
 
-export type EventSource = "trato" | "escrow" | "cctp";
+export type EventSource = "trato" | "escrow" | "cctp" | "deposit";
 export type EventTone = "neutral" | "accent" | "ok" | "bad";
 
 export interface TimelineEvent {
@@ -172,47 +172,68 @@ function escrowEvents(events: rpc.Api.EventResponse[], deal: Deal): TimelineEven
 }
 
 /**
- * USDC that Circle's CctpForwarder minted and handed to the escrow: deposits paid from another
- * chain. The source chain comes from the MessageTransmitter event in the same transaction.
+ * USDC sent straight into the escrow rather than through Trustless Work's fund call:
+ * - minted by Circle's CctpForwarder: paid from another chain (the source chain comes from
+ *   the MessageTransmitter event in the same transaction);
+ * - sent to the deal's deposit address (W…, CAP-84): the transfer event carries the deal id
+ *   as `to_muxed_id`. A different id means the money reached this escrow under another
+ *   reference, which is shown as such.
  */
-async function cctpDeposits(escrow: string, sinceUnix: number): Promise<TimelineEvent[]> {
+async function directDeposits(deal: Deal, escrow: string): Promise<TimelineEvent[]> {
   const addr = (a: string) => new Address(a).toScVal().toXDR("base64");
   const transfer = nativeToScVal("transfer", { type: "symbol" }).toXDR("base64");
-  const deposits = await fetchAll(
-    { type: "contract", contractIds: [USDC.contract], topics: [[transfer, addr(STELLAR_CCTP.forwarder), addr(escrow), "*"]] },
-    sinceUnix,
+  const transfers = await fetchAll(
+    { type: "contract", contractIds: [USDC.contract], topics: [[transfer, "*", addr(escrow), "*"]] },
+    Number(deal.created_at),
   );
-  return Promise.all(
-    deposits.map(async (e): Promise<TimelineEvent> => {
+  const out = await Promise.all(
+    transfers.map(async (e): Promise<TimelineEvent | null> => {
+      const from = String(native(e.topic[1]));
       const v = native(e.value);
       const amount = typeof v === "bigint" ? v : ((v as { amount?: bigint } | null)?.amount ?? 0n);
-      let from: string | undefined;
-      try {
-        const res = await server().getEvents({
-          startLedger: e.ledger,
-          filters: [{ type: "contract", contractIds: [STELLAR_CCTP.messageTransmitter] }],
-          limit: 20,
-        });
-        const received = res.events.find((x) => x.txHash === e.txHash && name(x) === "message_received");
-        const body = (received ? native(received.value) : null) as { source_domain?: number } | null;
-        if (body?.source_domain !== undefined) {
-          const domain = Number(body.source_domain);
-          from = chainByDomain(domain)?.name ?? `CCTP domain ${domain}`;
+      const muxedId = typeof v === "object" && v !== null && "to_muxed_id" in v ? BigInt((v as { to_muxed_id: bigint }).to_muxed_id) : null;
+      const base = { id: e.id, at: new Date(e.ledgerClosedAt), tx: e.txHash, tone: "ok" as const };
+
+      if (from === STELLAR_CCTP.forwarder) {
+        let chain: string | undefined;
+        try {
+          const res = await server().getEvents({
+            startLedger: e.ledger,
+            filters: [{ type: "contract", contractIds: [STELLAR_CCTP.messageTransmitter] }],
+            limit: 20,
+          });
+          const received = res.events.find((x) => x.txHash === e.txHash && name(x) === "message_received");
+          const body = (received ? native(received.value) : null) as { source_domain?: number } | null;
+          if (body?.source_domain !== undefined) {
+            const domain = Number(body.source_domain);
+            chain = chainByDomain(domain)?.name ?? `CCTP domain ${domain}`;
+          }
+        } catch {
+          // the amount alone still tells the story
         }
-      } catch {
-        // the amount alone still tells the story
+        return {
+          ...base,
+          source: "cctp",
+          title: "Escrow funded from another chain",
+          detail: [formatUsdc(amount), chain].filter(Boolean).join(" · "),
+        };
       }
-      return {
-        id: e.id,
-        at: new Date(e.ledgerClosedAt),
-        tx: e.txHash,
-        source: "cctp",
-        tone: "ok",
-        title: "Escrow funded from another chain",
-        detail: [formatUsdc(amount), from].filter(Boolean).join(" · "),
-      };
+      if (muxedId !== null) {
+        const payer = `${from.slice(0, 5)}…${from.slice(-5)}`;
+        return muxedId === deal.id
+          ? { ...base, source: "deposit", title: "Paid to the deal's deposit address", detail: `${formatUsdc(amount)} · ${payer}` }
+          : {
+              ...base,
+              source: "deposit",
+              tone: "bad",
+              title: "Paid under another reference",
+              detail: `${formatUsdc(amount)} · ${payer} · #${muxedId}`,
+            };
+      }
+      return null; // Trustless Work's own fund call: already shown from the escrow's events
     }),
   );
+  return out.filter((x): x is TimelineEvent => x !== null);
 }
 
 export async function loadTimeline(deal: Deal): Promise<TimelineEvent[]> {
@@ -222,7 +243,7 @@ export async function loadTimeline(deal: Deal): Promise<TimelineEvent[]> {
     deal.escrow
       ? fetchAll({ type: "contract", contractIds: [deal.escrow] }, Number(deal.created_at))
       : Promise.resolve([]),
-    deal.escrow ? cctpDeposits(deal.escrow, Number(deal.created_at)).catch(() => []) : Promise.resolve([]),
+    deal.escrow ? directDeposits(deal, deal.escrow).catch(() => []) : Promise.resolve([]),
   ]);
 
   const events: TimelineEvent[] = [];

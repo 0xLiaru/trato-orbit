@@ -463,6 +463,23 @@ export const TR: Record<string, string> = {
   "No EVM wallet found in this browser. Install MetaMask, Rabby or another EVM wallet.": "Bu tarayıcıda EVM cüzdanı bulunamadı. MetaMask, Rabby ya da başka bir EVM cüzdanı kur.",
   "Cross-chain deposit": "Zincirler arası yatırma",
   "Escrow funded from another chain": "Emanet başka bir zincirden fonlandı",
+  // --- deal deposit addresses (CAP-84)
+  "Deal deposit address": "Anlaşmanın ödeme adresi",
+  "Any Stellar wallet can pay USDC to this address: it lands straight in this deal's escrow and the payment carries the deal number #{id}. Exchange withdrawals cannot send to it yet.": "Herhangi bir Stellar cüzdanı bu adrese USDC ödeyebilir: para doğrudan bu anlaşmanın emanetine düşer ve ödeme #{id} anlaşma numarasını taşır. Borsalardan yapılan çekimler henüz bu adrese gönderemez.",
+  "Amount in USDC": "USDC tutarı",
+  "Pay {n} USDC from this wallet": "Bu cüzdandan {n} USDC öde",
+  "Pay deposit address": "Ödeme adresine ödeme",
+  "Check an address you were sent": "Sana gönderilen bir adresi kontrol et",
+  "Deposit address to check": "Kontrol edilecek ödeme adresi",
+  Check: "Kontrol et",
+  "This is the deposit address of deal #{id}: {ref}. It pays that deal's escrow ({usdc}).": "Bu, #{id} numaralı anlaşmanın ödeme adresi: {ref}. Ödeme o anlaşmanın emanetine gider ({usdc}).",
+  "Do not pay: this address names deal #{id} but does not pay that deal's escrow.": "Ödeme yapma: bu adres #{id} numaralı anlaşmayı gösteriyor ama o anlaşmanın emanetine ödemiyor.",
+  "Do not pay: no Trato deal #{id} exists.": "Ödeme yapma: Trato'da #{id} numaralı bir anlaşma yok.",
+  "Not a deposit address. Deposit addresses start with W.": "Bu bir ödeme adresi değil. Ödeme adresleri W ile başlar.",
+  "Paid to the deal's deposit address": "Anlaşmanın ödeme adresine ödendi",
+  "Paid under another reference": "Başka bir referansla ödendi",
+  "Deposit address": "Ödeme adresi",
+  "This account does not hold enough USDC.": "Bu hesapta yeterli USDC yok.",
 };
 
 const TR_UNITS: Record<string, string> = { min: "dk", h: "sa", d: "gün" };

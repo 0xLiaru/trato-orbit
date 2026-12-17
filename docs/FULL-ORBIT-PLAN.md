@@ -69,6 +69,12 @@ Consequences:
 - Each deal gets its own address (contract `C…` + deal id), payable from any wallet or an exchange.
 - The contract matches the incoming USDC to the deal and forwards it to the Trustless Work escrow.
 - First step: confirm that USDC (SAC) transfers to a muxed contract address work on testnet as needed.
+- Built 17 Dec, design changed after reading CAP-84: a SAC transfer to `W…` credits the plain contract and only the transfer event carries `to_muxed_id`; the receiving contract is not called and cannot see the id. A pooled Trato address would need a trusted keeper to sort deposits by deal, so instead each deal's address is **its own escrow muxed with the deal id**: money lands straight in the escrow (no custody, no keeper) and the id ties the payment to the deal.
+  - Tested on testnet: 0.1 USDC to a `W` escrow address credited the escrow, event `{amount, to_muxed_id}`; deal #7 paid 2 USDC from the demo buyer through the UI.
+  - Deal page: the address with copy, "Pay from this wallet" for any connected account (a financier or parent company can pay too), and a checker that decodes a `W…` someone sent and says whether it really pays that deal's escrow (ok / wrong escrow / no such deal / not a W address).
+  - Timeline: transfers into the escrow are sorted into CCTP deposits and deposit-address payments (payer shown; an id other than the deal's is flagged).
+  - Limits: classic payments and exchange withdrawals cannot send to `W` addresses (their destination type has no contract form).
+  - Fixed on the way: `getDeal` returned `{error}` for a missing deal instead of throwing, so `/deals/999` showed a broken page.
 
 ### 27 Dec — Sponsored fees
 - OpenZeppelin Relayer (Channels) pays fees, so passkey users need no XLM.

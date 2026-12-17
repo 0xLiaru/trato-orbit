@@ -26,6 +26,7 @@ import { addUsdcTrustline, buyTestUsdc, usdcStatus, type UsdcStatus } from "@/li
 import type { Deal } from "@/lib/trato";
 import { Badge, Button, Notice } from "./ui";
 import { CrossChainDeposit } from "./cctp-deposit";
+import { DepositAddress } from "./deposit-address";
 
 export type Role = "seller" | "buyer" | "arbiter" | null;
 
@@ -270,6 +271,18 @@ export function EscrowFunding({
               {t("Fund escrow")} · {formatNumber(missing)} USDC
             </Button>
           }
+        />
+      )}
+      {missing > 0 && (
+        <DepositAddress
+          deal={deal}
+          escrowId={escrow.contractId ?? deal.escrow!}
+          missing={missing}
+          me={me}
+          role={role}
+          sign={sign}
+          busy={busy}
+          run={run}
         />
       )}
       {missing > 0 && role !== "seller" && role !== "arbiter" && (

@@ -463,6 +463,23 @@ export const PT: Record<string, string> = {
   "No EVM wallet found in this browser. Install MetaMask, Rabby or another EVM wallet.": "Nenhuma carteira EVM encontrada neste navegador. Instale MetaMask, Rabby ou outra carteira EVM.",
   "Cross-chain deposit": "Depósito de outra blockchain",
   "Escrow funded from another chain": "Escrow financiado de outra blockchain",
+  // --- deal deposit addresses (CAP-84)
+  "Deal deposit address": "Endereço de depósito do acordo",
+  "Any Stellar wallet can pay USDC to this address: it lands straight in this deal's escrow and the payment carries the deal number #{id}. Exchange withdrawals cannot send to it yet.": "Qualquer carteira Stellar pode pagar USDC neste endereço: o valor cai direto no escrow deste acordo e o pagamento leva o número do acordo #{id}. Saques de exchanges ainda não conseguem enviar para ele.",
+  "Amount in USDC": "Valor em USDC",
+  "Pay {n} USDC from this wallet": "Pagar {n} USDC desta carteira",
+  "Pay deposit address": "Pagamento ao endereço de depósito",
+  "Check an address you were sent": "Verificar um endereço que você recebeu",
+  "Deposit address to check": "Endereço de depósito a verificar",
+  Check: "Verificar",
+  "This is the deposit address of deal #{id}: {ref}. It pays that deal's escrow ({usdc}).": "É o endereço de depósito do acordo #{id}: {ref}. Ele paga o escrow desse acordo ({usdc}).",
+  "Do not pay: this address names deal #{id} but does not pay that deal's escrow.": "Não pague: este endereço cita o acordo #{id}, mas não paga o escrow dele.",
+  "Do not pay: no Trato deal #{id} exists.": "Não pague: não existe acordo #{id} no Trato.",
+  "Not a deposit address. Deposit addresses start with W.": "Não é um endereço de depósito. Endereços de depósito começam com W.",
+  "Paid to the deal's deposit address": "Pago no endereço de depósito do acordo",
+  "Paid under another reference": "Pago com outra referência",
+  "Deposit address": "Endereço de depósito",
+  "This account does not hold enough USDC.": "Esta conta não tem USDC suficiente.",
 };
 
 /** Dynamic strings (time spans, numbered labels) translated by shape. */

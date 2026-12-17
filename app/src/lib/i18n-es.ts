@@ -462,6 +462,23 @@ export const ES: Record<string, string> = {
   "No EVM wallet found in this browser. Install MetaMask, Rabby or another EVM wallet.": "No se encontró una billetera EVM en este navegador. Instala MetaMask, Rabby u otra billetera EVM.",
   "Cross-chain deposit": "Depósito desde otra cadena",
   "Escrow funded from another chain": "Depósito en garantía fondeado desde otra cadena",
+  // --- deal deposit addresses (CAP-84)
+  "Deal deposit address": "Dirección de depósito del acuerdo",
+  "Any Stellar wallet can pay USDC to this address: it lands straight in this deal's escrow and the payment carries the deal number #{id}. Exchange withdrawals cannot send to it yet.": "Cualquier billetera de Stellar puede pagar USDC a esta dirección: llega directo al depósito en garantía de este acuerdo y el pago lleva el número de acuerdo #{id}. Los retiros desde exchanges todavía no pueden enviar aquí.",
+  "Amount in USDC": "Monto en USDC",
+  "Pay {n} USDC from this wallet": "Pagar {n} USDC desde esta billetera",
+  "Pay deposit address": "Pago a la dirección de depósito",
+  "Check an address you were sent": "Verificar una dirección que te enviaron",
+  "Deposit address to check": "Dirección de depósito a verificar",
+  Check: "Verificar",
+  "This is the deposit address of deal #{id}: {ref}. It pays that deal's escrow ({usdc}).": "Es la dirección de depósito del acuerdo #{id}: {ref}. Paga al depósito en garantía de ese acuerdo ({usdc}).",
+  "Do not pay: this address names deal #{id} but does not pay that deal's escrow.": "No pagues: esta dirección menciona el acuerdo #{id} pero no paga a su depósito en garantía.",
+  "Do not pay: no Trato deal #{id} exists.": "No pagues: no existe el acuerdo #{id} en Trato.",
+  "Not a deposit address. Deposit addresses start with W.": "No es una dirección de depósito. Las direcciones de depósito empiezan con W.",
+  "Paid to the deal's deposit address": "Pagado a la dirección de depósito del acuerdo",
+  "Paid under another reference": "Pagado con otra referencia",
+  "Deposit address": "Dirección de depósito",
+  "This account does not hold enough USDC.": "Esta cuenta no tiene suficiente USDC.",
 };
 
 /** Dynamic strings (time spans, numbered labels) translated by shape. */

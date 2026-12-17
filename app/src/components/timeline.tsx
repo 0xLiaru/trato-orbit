@@ -7,6 +7,8 @@ import { DATE_LOCALE } from "@/lib/format";
 import type { Deal } from "@/lib/trato";
 import { Card, Skeleton, TxLink } from "./ui";
 
+const SOURCE_BADGE = { trato: "Trato", escrow: "Escrow", cctp: "Circle CCTP", deposit: "Deposit address" } as const;
+
 const DOT: Record<EventTone, string> = {
   neutral: "bg-ink/30",
   accent: "bg-accent",
@@ -60,7 +62,7 @@ export function Timeline({ deal, version }: { deal: Deal; version: number }) {
                   {t(e.title)}
                   {e.subject && ` · ${t(e.subject)}`}
                   <span className="ml-2 rounded bg-ink/5 px-1.5 py-0.5 align-middle text-[10px] font-normal text-muted">
-                    {e.source === "trato" ? "Trato" : e.source === "cctp" ? "Circle CCTP" : "Escrow"}
+                    {t(SOURCE_BADGE[e.source])}
                   </span>
                 </p>
                 <time className="num text-xs text-muted" dateTime={e.at.toISOString()}>
