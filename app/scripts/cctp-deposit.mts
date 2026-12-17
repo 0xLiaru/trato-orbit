@@ -14,7 +14,7 @@ import { createPublicClient, createWalletClient, formatUnits, http } from "viem"
 import { privateKeyToAccount } from "viem/accounts";
 
 process.loadEnvFile(".env.local");
-const APP_URL = process.env.SEED_APP_URL ?? "http://localhost:3001";
+const APP_URL = process.env.SEED_APP_URL ?? "http://localhost:3000"; // where `npm run dev` serves the app
 const nodeFetch = globalThis.fetch;
 globalThis.fetch = (input, init) =>
   nodeFetch(typeof input === "string" && input.startsWith("/") ? APP_URL + input : input, init);

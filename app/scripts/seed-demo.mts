@@ -19,7 +19,7 @@ import { basicNodeSigner, type SignTransaction } from "@stellar/stellar-sdk/cont
 import { Buffer } from "buffer";
 
 process.loadEnvFile(".env.local");
-const APP_URL = process.env.SEED_APP_URL ?? "http://localhost:3001";
+const APP_URL = process.env.SEED_APP_URL ?? "http://localhost:3000"; // where `npm run dev` serves the app
 
 // The app's helpers call its own API routes with relative URLs; point them at the dev server.
 const nodeFetch = globalThis.fetch;

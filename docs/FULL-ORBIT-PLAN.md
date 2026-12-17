@@ -5,7 +5,7 @@ Submissions: **2026-12-14 19:00 → 2026-12-29 23:00 (UTC+3)**. Only work done i
 
 Scoring: Working product 30 · Innovation 25 · Market fit 25 · Code quality 20.
 
-Baseline: tag `pre-full-orbit` (`9dffa25`). Judges' diff: https://github.com/0xLiaru/trato/compare/pre-full-orbit...main
+Baseline: tag `pre-full-orbit` (`9dffa25`). Judges' diff: https://github.com/0xLiaru/trato-orbit/compare/pre-full-orbit...main
 
 ## Done before the window (13 Dec)
 
