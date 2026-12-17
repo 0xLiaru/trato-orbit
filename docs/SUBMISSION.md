@@ -10,7 +10,7 @@ Copy-ready texts for the DoraHacks "Create a new Build" form.
 | Brief description | Cross-border trade deals for LatAm and Türkiye: invoice in local currency, lock an oracle-checked rate, settle in USDC escrow from any chain. |
 | Tags | Stellar, Soroban, Payments, Cross-border, Oracles, Escrow, CCTP, Trade finance |
 | GitHub Repo | https://github.com/0xLiaru/trato-orbit |
-| Website | *(the Vercel URL once the Orbit deployment exists)* |
+| Website | https://trato-orbit.vercel.app |
 | Video | *(once recorded)* |
 
 ## Description (paste into the editor as Markdown)
@@ -19,6 +19,7 @@ Copy-ready texts for the DoraHacks "Create a new Build" form.
 
 ### Trato: trade deals across Latin America and Türkiye, settled in USDC on Stellar
 
+**Live demo (Stellar testnet):** https://trato-orbit.vercel.app
 **Repository:** https://github.com/0xLiaru/trato-orbit
 **Everything built during Full Orbit, as one diff:** https://github.com/0xLiaru/trato-orbit/compare/pre-full-orbit...main
 

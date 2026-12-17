@@ -4,7 +4,9 @@
 
 Trato is a cross-border trade payment app on [Stellar](https://stellar.org) and [Soroban](https://developers.stellar.org/docs/build/smart-contracts/overview). A seller invoices in pesos, reais, soles or lira; the contract locks the USDC amount at a rate it has verified itself; the buyer pays into a milestone escrow from any wallet or any chain; and the money is released as the goods move.
 
-Built for **[Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail)**.
+**Live on Stellar testnet: https://trato-orbit.vercel.app** · Built for **[Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail)**.
+
+The seven demo deals cover every state; [deal #3](https://trato-orbit.vercel.app/deals/3) shows a locked rate with its checks, a stamped document and a paid milestone, and [deal #7](https://trato-orbit.vercel.app/deals/7) was funded from Arc through CCTP and through its own deposit address. Without a wallet you can browse everything; "Create account with passkey" makes a funded testnet account in one step.
 
 ## What was added during Full Orbit
 
