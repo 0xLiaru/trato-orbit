@@ -170,7 +170,7 @@ export const ES: Record<string, string> = {
   "Soroban · terms, locked rate, milestones, document stamps": "Soroban · términos, tasa fijada, hitos, sellos de documentos",
   "multi-release · one per deal": "multi-liberación · uno por acuerdo",
   "Circle testnet asset": "Activo de Circle en testnet",
-  "22 contract tests · open source on": "22 pruebas del contrato · código abierto en",
+  "55 contract tests · open source on": "55 pruebas del contrato · código abierto en",
   "Try a full deal in two minutes": "Prueba un acuerdo completo en dos minutos",
   "Create an account with a passkey, invoice in your currency, and watch the rate lock and the escrow pay out on Stellar testnet.":
     "Crea una cuenta con passkey, factura en tu moneda y mira cómo se fija la tasa y el escrow paga en Stellar testnet.",

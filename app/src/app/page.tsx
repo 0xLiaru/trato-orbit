@@ -211,7 +211,7 @@ export default function Home() {
           </div>
         </div>
         <p className="mt-6 text-center text-xs text-muted">
-          {t("22 contract tests · open source on")}{" "}
+          {t("55 contract tests · open source on")}{" "}
           <a href="https://github.com/0xLiaru/trato" className="underline decoration-dotted hover:text-ink">
             GitHub
           </a>

@@ -12,10 +12,11 @@ import { Button } from "./ui";
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-      <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden>
-        <rect width="32" height="32" rx="8" className="fill-ink" />
-        <path d="M6 21c4-8 16-8 20 0" fill="none" stroke="#f4e4d8" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M6 21h20M11 21v-4.2M16 21v-5.6M21 21v-4.2" stroke="#b4532a" strokeWidth="2" strokeLinecap="round" />
+      {/* The T's crossbar is two pieces: seller and buyer meeting in one deal. Same mark as app/icon.svg. */}
+      <svg viewBox="0 0 512 512" className="h-7 w-7" aria-hidden>
+        <rect width="512" height="512" rx="112" className="fill-ink" />
+        <path d="M108 128H246V200H292V408H220V200H108Z" className="fill-paper" />
+        <rect x="266" y="128" width="138" height="72" className="fill-accent" />
       </svg>
       Trato
     </Link>

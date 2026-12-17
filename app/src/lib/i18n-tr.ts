@@ -170,7 +170,7 @@ export const TR: Record<string, string> = {
   "Soroban · terms, locked rate, milestones, document stamps": "Soroban · şartlar, sabit kur, aşamalar, belge damgaları",
   "multi-release · one per deal": "çok aşamalı ödeme · anlaşma başına bir tane",
   "Circle testnet asset": "Circle testnet varlığı",
-  "22 contract tests · open source on": "22 kontrat testi · açık kaynak:",
+  "55 contract tests · open source on": "55 kontrat testi · açık kaynak:",
   "Try a full deal in two minutes": "İki dakikada eksiksiz bir anlaşma deneyin",
   "Create an account with a passkey, invoice in your currency, and watch the rate lock and the escrow pay out on Stellar testnet.":
     "Geçiş anahtarıyla bir hesap oluşturun, kendi para biriminizde faturalayın ve Stellar testnet'te kurun sabitlenişini ve emanet hesabının ödeme yapışını izleyin.",

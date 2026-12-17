@@ -34,3 +34,6 @@ test_snapshots/
 
 # Demo recordings (published on YouTube)
 *.webm
+
+# Demo video renders (published on YouTube instead)
+video/
